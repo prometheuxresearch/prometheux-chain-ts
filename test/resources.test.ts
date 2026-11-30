@@ -589,10 +589,10 @@ const cases: Case[] = [
   // ── Context layer ───────────────────────────────────────────────────────
   {
     name: "context.list",
-    call: (px) => px.context.list("ontology", { scopeId: "o1" }),
+    call: (px) => px.context.list("project", { scopeId: "o1" }),
     method: "GET",
     path: "/api/v1/knowledge/context",
-    query: { scope: "ontology", scope_id: "o1" },
+    query: { scope: "project", scope_id: "o1" },
   },
   {
     name: "context.create",
@@ -613,7 +613,7 @@ const cases: Case[] = [
     name: "context.create (rule)",
     call: (px) =>
       px.context.create({
-        scope: "ontology",
+        scope: "project",
         scopeId: "o1",
         kind: "preference",
         text: "Always round to 2 decimals",
@@ -626,7 +626,7 @@ const cases: Case[] = [
     method: "POST",
     path: "/api/v1/knowledge/context",
     body: {
-      scope: "ontology",
+      scope: "project",
       scope_id: "o1",
       kind: "preference",
       text: "Always round to 2 decimals",
@@ -657,10 +657,10 @@ const cases: Case[] = [
   },
   {
     name: "context.createFromFile",
-    call: (px) => px.context.createFromFile("disk/spec.pdf", { scope: "ontology", scopeId: "o1" }),
+    call: (px) => px.context.createFromFile("disk/spec.pdf", { scope: "project", scopeId: "o1" }),
     method: "POST",
     path: "/api/v1/knowledge/context/from-file",
-    body: { scope: "ontology", file_path: "disk/spec.pdf", scope_id: "o1" },
+    body: { scope: "project", file_path: "disk/spec.pdf", scope_id: "o1" },
   },
   {
     name: "context.get",
@@ -714,10 +714,10 @@ const cases: Case[] = [
   },
   {
     name: "context.submitInterview",
-    call: (px) => px.context.submitInterview("ontology", { q1: "a" }, "o1"),
+    call: (px) => px.context.submitInterview("project", { q1: "a" }, "o1"),
     method: "POST",
     path: "/api/v1/knowledge/interview",
-    body: { scope: "ontology", answers: { q1: "a" }, scope_id: "o1" },
+    body: { scope: "project", answers: { q1: "a" }, scope_id: "o1" },
   },
   {
     name: "context.onboardingStatus",

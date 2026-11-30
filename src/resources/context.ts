@@ -2,8 +2,7 @@ import { unwrapMessage } from "../core/http.ts";
 import { APIResource, seg } from "../core/resource.ts";
 import type { JsonValue, Loose, RequestOptions } from "../core/types.ts";
 
-/** `"project"` is accepted as a legacy alias for `"ontology"`. */
-export type ContextScope = "global" | "ontology" | "project";
+export type ContextScope = "global" | "project";
 export type ContextKind = "preference" | "fact" | "document_chunk" | "observation";
 /** `always` and `on_demand` make a note a standing rule; `retrieved` notes surface by relevance. */
 export type ContextActivation = "retrieved" | "always" | "on_demand";
@@ -11,7 +10,7 @@ export type ContextSource = "user" | "agent_writer" | "import";
 
 export type ContextNote = Loose<{
   id: string;
-  scope: "global" | "ontology";
+  scope: ContextScope;
   scope_id: string | null;
   kind: ContextKind;
   text: string;
