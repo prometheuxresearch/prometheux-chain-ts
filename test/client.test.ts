@@ -23,9 +23,9 @@ describe("configuration", () => {
     vi.stubEnv("JARVISPY_URL", "https://env.example.test/x");
     const fetch = vi.fn(async () => ok([]));
     const px = new Prometheux({ fetch });
-    await px.ontologies.list();
+    await px.projects.list();
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://env.example.test/x/api/v1/ontologies/list");
+    expect(url).toBe("https://env.example.test/x/api/v1/projects/list");
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer env-token");
   });
 
@@ -58,14 +58,14 @@ describe("configuration", () => {
 });
 
 describe("request mapping", () => {
-  it("returns the id from ontologies.save, accepting the legacy key", async () => {
+  it("returns the id from projects.save, accepting the legacy key", async () => {
     const { px, calls } = mockClient([
-      () => ok({ ontology_id: "abc" }),
+      () => ok({ project_id: "abc" }),
       () => ok({ project_id: "legacy" }),
     ]);
-    expect(await px.ontologies.save({ name: "demo" })).toBe("abc");
+    expect(await px.projects.save({ name: "demo" })).toBe("abc");
     expect(calls[0]?.body).toEqual({ project: { id: null, name: "demo" } });
-    expect(await px.ontologies.save({ id: "legacy", name: "x", description: "d" })).toBe("legacy");
+    expect(await px.projects.save({ id: "legacy", name: "x", description: "d" })).toBe("legacy");
     expect(calls[1]?.body).toEqual({ project: { id: "legacy", name: "x", description: "d" } });
   });
 
@@ -143,22 +143,22 @@ describe("errors", () => {
       () => json({ code: "PROJECT_LIMIT_REACHED", error: "limit" }, 402),
       () => json({ status: "error", message: "nope" }, 404),
     ]);
-    const unauthorized = await px.ontologies.list().catch((e: unknown) => e);
+    const unauthorized = await px.projects.list().catch((e: unknown) => e);
     expect(unauthorized).toBeInstanceOf(AuthenticationError);
     expect((unauthorized as Error).message).toMatch(/Token is invalid/);
-    const quota = await px.ontologies.save({ name: "x" }).catch((e: unknown) => e);
+    const quota = await px.projects.save({ name: "x" }).catch((e: unknown) => e);
     expect(quota).toBeInstanceOf(QuotaExceededError);
     expect((quota as QuotaExceededError).code).toBe("PROJECT_LIMIT_REACHED");
-    await expect(px.ontologies.save({ name: "y" })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(px.projects.save({ name: "y" })).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it("retries GETs on 503 but never retries POSTs", async () => {
     const get = mockClient([() => json({}, 503, { "retry-after": "0" }), () => ok([])]);
-    await expect(get.px.ontologies.list()).resolves.toEqual([]);
+    await expect(get.px.projects.list()).resolves.toEqual([]);
     expect(get.calls).toHaveLength(2);
 
-    const post = mockClient([() => json({}, 503), () => ok({ ontology_id: "x" })]);
-    await expect(post.px.ontologies.save({ name: "x" })).rejects.toThrow(/503/);
+    const post = mockClient([() => json({}, 503), () => ok({ project_id: "x" })]);
+    await expect(post.px.projects.save({ name: "x" })).rejects.toThrow(/503/);
     expect(post.calls).toHaveLength(1);
   });
 
@@ -171,7 +171,7 @@ describe("errors", () => {
       ],
       { maxRetries: 0 },
     );
-    await expect(px.ontologies.list()).rejects.toBeInstanceOf(APIConnectionError);
+    await expect(px.projects.list()).rejects.toBeInstanceOf(APIConnectionError);
   });
 
   it("raises APITimeoutError when the deadline passes", async () => {
@@ -182,7 +182,7 @@ describe("errors", () => {
         }),
     );
     const timed = new Prometheux({ token: "t", baseUrl: "https://x.test", fetch, timeout: 20 });
-    await expect(timed.ontologies.save({ name: "x" })).rejects.toBeInstanceOf(APITimeoutError);
+    await expect(timed.projects.save({ name: "x" })).rejects.toBeInstanceOf(APITimeoutError);
   });
 
   it("lets the caller abort a request", async () => {
@@ -194,7 +194,7 @@ describe("errors", () => {
     );
     const px = new Prometheux({ token: "t", baseUrl: "https://x.test", fetch });
     const controller = new AbortController();
-    const pending = px.ontologies.save({ name: "x" }, { signal: controller.signal });
+    const pending = px.projects.save({ name: "x" }, { signal: controller.signal });
     controller.abort(new Error("stop"));
     await expect(pending).rejects.toThrow("stop");
   });

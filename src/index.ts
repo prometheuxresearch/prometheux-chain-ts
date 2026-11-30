@@ -18,7 +18,7 @@ export type * from "./resources/concepts.ts";
 export type * from "./resources/context.ts";
 export type * from "./resources/data.ts";
 export type * from "./resources/graphs.ts";
-export type * from "./resources/ontologies.ts";
+export type * from "./resources/projects.ts";
 export type * from "./resources/schedules.ts";
 export type * from "./resources/sharing.ts";
 export type * from "./resources/vadalog.ts";

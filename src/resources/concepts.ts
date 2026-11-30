@@ -192,7 +192,7 @@ export type RunStreamEvent =
 export class Concepts extends APIResource {
   /** Creates or updates a concept. Only `definition` is required. */
   save(
-    ontologyId: string,
+    projectId: string,
     params: SaveConceptParams,
     options?: RequestOptions,
   ): Promise<SaveConceptResult> {
@@ -214,7 +214,7 @@ export class Concepts extends APIResource {
     return this.http.call(
       "Concept save",
       "POST",
-      `/api/v1/concepts/${seg(ontologyId)}/save`,
+      `/api/v1/concepts/${seg(projectId)}/save`,
       { body },
       options,
     );
@@ -222,7 +222,7 @@ export class Concepts extends APIResource {
 
   /** Renames a concept and propagates the change to its dependents. */
   rename(
-    ontologyId: string,
+    projectId: string,
     oldName: string,
     newName: string,
     options?: RequestOptions,
@@ -230,17 +230,17 @@ export class Concepts extends APIResource {
     return this.http.call(
       "Concept rename",
       "POST",
-      `/api/v1/concepts/${seg(ontologyId)}/rename`,
+      `/api/v1/concepts/${seg(projectId)}/rename`,
       { body: { old_name: oldName, new_name: newName } },
       options,
     );
   }
 
-  list(ontologyId: string, options?: RequestOptions): Promise<Concept[]> {
+  list(projectId: string, options?: RequestOptions): Promise<Concept[]> {
     return this.http.call(
       "Concept list",
       "GET",
-      `/api/v1/concepts/${seg(ontologyId)}/list`,
+      `/api/v1/concepts/${seg(projectId)}/list`,
       {},
       options,
     );
@@ -248,7 +248,7 @@ export class Concepts extends APIResource {
 
   /** Runs a concept and waits for it to finish. */
   run(
-    ontologyId: string,
+    projectId: string,
     conceptName: string,
     params: RunConceptParams = {},
     options?: RequestOptions,
@@ -256,7 +256,7 @@ export class Concepts extends APIResource {
     return this.http.call(
       "Concept run",
       "POST",
-      `/api/v1/concepts/${seg(ontologyId)}/run/${seg(conceptName)}`,
+      `/api/v1/concepts/${seg(projectId)}/run/${seg(conceptName)}`,
       { body: runBody(params) },
       options,
     );
@@ -272,32 +272,32 @@ export class Concepts extends APIResource {
    * ```
    */
   runStream(
-    ontologyId: string,
+    projectId: string,
     conceptName: string,
     params: RunConceptParams = {},
     options?: RequestOptions,
   ): AsyncGenerator<RunStreamEvent, void, undefined> {
     return this.http.websocket<RunStreamEvent>(
-      `/api/v1/concepts/${seg(ontologyId)}/run-stream/${seg(conceptName)}`,
+      `/api/v1/concepts/${seg(projectId)}/run-stream/${seg(conceptName)}`,
       runBody(params),
       options,
     );
   }
 
   /** Deletes the named concepts. */
-  delete(ontologyId: string, conceptNames: string[], options?: RequestOptions): Promise<unknown> {
+  delete(projectId: string, conceptNames: string[], options?: RequestOptions): Promise<unknown> {
     if (conceptNames.length === 0) throw new TypeError("conceptNames must not be empty");
     return this.http.call(
       "Concept delete",
       "POST",
-      `/api/v1/concepts/${seg(ontologyId)}/cleanup`,
+      `/api/v1/concepts/${seg(projectId)}/cleanup`,
       { body: { concept_names: conceptNames } },
       options,
     );
   }
 
   reorder(
-    ontologyId: string,
+    projectId: string,
     conceptNames: string[],
     group?: string,
     options?: RequestOptions,
@@ -307,7 +307,7 @@ export class Concepts extends APIResource {
     return this.http.call(
       "Concept reorder",
       "POST",
-      `/api/v1/concepts/${seg(ontologyId)}/reorder`,
+      `/api/v1/concepts/${seg(projectId)}/reorder`,
       { body },
       options,
     );
@@ -315,7 +315,7 @@ export class Concepts extends APIResource {
 
   /** Fetches a page of results for a populated predicate. */
   fetchResults(
-    ontologyId: string,
+    projectId: string,
     outputPredicate: string,
     params: FetchResultsParams = {},
     options?: RequestOptions,
@@ -333,7 +333,7 @@ export class Concepts extends APIResource {
     return this.http.call(
       "Concept fetch",
       "POST",
-      `/api/v1/concepts/${seg(ontologyId)}/fetch`,
+      `/api/v1/concepts/${seg(projectId)}/fetch`,
       { body, query: { output_predicate: outputPredicate } },
       options,
     );
@@ -341,13 +341,13 @@ export class Concepts extends APIResource {
 
   /** Searches a populated predicate by free text and/or column filters. */
   searchResults(
-    ontologyId: string,
+    projectId: string,
     outputPredicate: string,
     params: Omit<FetchResultsParams, "params" | "totalCount"> = {},
     options?: RequestOptions,
   ): Promise<ConceptResults> {
     return this.fetchResults(
-      ontologyId,
+      projectId,
       outputPredicate,
       { ...params, pageSize: params.pageSize ?? 0 },
       options,
@@ -356,7 +356,7 @@ export class Concepts extends APIResource {
 
   /** Runs a read-only SQL `SELECT` over one populated concept. */
   query(
-    ontologyId: string,
+    projectId: string,
     conceptName: string,
     sql: string,
     params: { compute?: Compute } = {},
@@ -367,16 +367,16 @@ export class Concepts extends APIResource {
     return this.http.call(
       "Concept query",
       "POST",
-      `/api/v1/concepts/${seg(ontologyId)}/query`,
+      `/api/v1/concepts/${seg(projectId)}/query`,
       { body },
       options,
     );
   }
 
-  /** Finds concepts across ontologies that are semantically similar to `query`. */
+  /** Finds concepts across projects that are semantically similar to `query`. */
   searchSimilar(
     query: string,
-    params: { topK?: number; excludeOntologyId?: string } = {},
+    params: { topK?: number; excludeProjectId?: string } = {},
     options?: RequestOptions,
   ): Promise<unknown> {
     return this.http.call(
@@ -387,7 +387,7 @@ export class Concepts extends APIResource {
         query: {
           query,
           top_k: params.topK ?? 0,
-          exclude_project_id: params.excludeOntologyId || undefined,
+          exclude_project_id: params.excludeProjectId || undefined,
         },
       },
       options,
@@ -396,7 +396,7 @@ export class Concepts extends APIResource {
 
   /** Asks an LLM a question grounded in one or more predicate tables. */
   llmAnalysis(
-    ontologyId: string,
+    projectId: string,
     question: string,
     params: LlmAnalysisParams = {},
     options?: RequestOptions,
@@ -412,7 +412,7 @@ export class Concepts extends APIResource {
     return this.http.call(
       "Concept LLM analysis",
       "POST",
-      `/api/v1/concepts/${seg(ontologyId)}/llm`,
+      `/api/v1/concepts/${seg(projectId)}/llm`,
       { body },
       options,
     );
@@ -420,26 +420,26 @@ export class Concepts extends APIResource {
 
   /** Downloads a project file, or exports a concept to CSV and downloads it. */
   download(
-    ontologyId: string,
+    projectId: string,
     params: DownloadConceptParams,
     options?: RequestOptions,
   ): Promise<FileDownload> {
     const query = params.exportCsv
       ? { export_csv: "true", concept_name: params.conceptName, path: params.path ?? "" }
       : { path: params.path };
-    return this.http.download(`/api/v1/concepts/${seg(ontologyId)}/download`, { query }, options);
+    return this.http.download(`/api/v1/concepts/${seg(projectId)}/download`, { query }, options);
   }
 
   /** Generates (and caches) a natural-language description for a concept. */
   generateDescription(
-    ontologyId: string,
+    projectId: string,
     conceptName: string,
     options?: RequestOptions,
   ): Promise<unknown> {
     return this.http.call(
       "Concept generate description",
       "POST",
-      `/api/v1/concepts/${seg(ontologyId)}/generate-description`,
+      `/api/v1/concepts/${seg(projectId)}/generate-description`,
       { body: { concept_name: conceptName } },
       options,
     );
@@ -447,31 +447,31 @@ export class Concepts extends APIResource {
 
   /** Reads a concept's description, regenerating it if stale. */
   getDescription(
-    ontologyId: string,
+    projectId: string,
     conceptName: string,
     options?: RequestOptions,
   ): Promise<unknown> {
     return this.http.call(
       "Concept get description",
       "GET",
-      `/api/v1/concepts/${seg(ontologyId)}/description`,
+      `/api/v1/concepts/${seg(projectId)}/description`,
       { query: { concept_name: conceptName } },
       options,
     );
   }
 
-  /** The latest concept-run snapshot for one ontology. */
-  executionStatus(ontologyId: string, options?: RequestOptions): Promise<unknown> {
+  /** The latest concept-run snapshot for one project. */
+  executionStatus(projectId: string, options?: RequestOptions): Promise<unknown> {
     return this.http.call(
       "Concept execution status",
       "GET",
-      `/api/v1/concepts/${seg(ontologyId)}/execution-status`,
+      `/api/v1/concepts/${seg(projectId)}/execution-status`,
       {},
       options,
     );
   }
 
-  /** The latest non-idle run for every ontology. */
+  /** The latest non-idle run for every project. */
   executionStatuses(options?: RequestOptions): Promise<unknown> {
     return this.http.call(
       "Concept execution statuses",

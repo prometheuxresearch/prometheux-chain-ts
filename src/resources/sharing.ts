@@ -13,7 +13,7 @@ export type ShareRecipient =
 export type Share = Loose<{
   share_id: string;
   share_type: "user" | "team";
-  ontology_id: string;
+  project_id: string;
   recipient_sub: string | null;
   recipient_username: string | null;
   recipient_organization: string | null;
@@ -24,37 +24,37 @@ export type Share = Loose<{
   created_at: string | null;
   accepted_at?: string | null;
   updated_at: string | null;
-  ontology_name?: string | null;
+  project_name?: string | null;
   team_id?: string;
   team_name?: string | null;
 }>;
 
-/** Revoke by `shareId`, or by `ontologyId` + `recipientSub`. */
-export type RevokeShareParams = { shareId: string } | { ontologyId: string; recipientSub: string };
+/** Revoke by `shareId`, or by `projectId` + `recipientSub`. */
+export type RevokeShareParams = { shareId: string } | { projectId: string; recipientSub: string };
 
-/** Sharing ontologies with other users (sharer and recipient sides). */
+/** Sharing projects with other users (sharer and recipient sides). */
 export class Shares extends APIResource {
   create(
-    ontologyId: string,
+    projectId: string,
     recipient: ShareRecipient,
     role: ShareRole,
     params: { expiresInMinutes?: number } = {},
     options?: RequestOptions,
   ): Promise<unknown> {
-    const body: Record<string, unknown> = { project_id: ontologyId, recipient, share_role: role };
+    const body: Record<string, unknown> = { project_id: projectId, recipient, share_role: role };
     if (params.expiresInMinutes !== undefined) body.expires_in_minutes = params.expiresInMinutes;
-    return this.http.call("Share create", "POST", "/api/v1/ontologies/share", { body }, options);
+    return this.http.call("Share create", "POST", "/api/v1/projects/share", { body }, options);
   }
 
   revoke(params: RevokeShareParams, options?: RequestOptions): Promise<unknown> {
     const body =
       "shareId" in params
         ? { share_id: params.shareId }
-        : { project_id: params.ontologyId, recipient_sub: params.recipientSub };
+        : { project_id: params.projectId, recipient_sub: params.recipientSub };
     return this.http.call(
       "Share revoke",
       "POST",
-      "/api/v1/ontologies/share/revoke",
+      "/api/v1/projects/share/revoke",
       { body },
       options,
     );
@@ -64,33 +64,33 @@ export class Shares extends APIResource {
     return this.http.call(
       "Share update role",
       "POST",
-      "/api/v1/ontologies/share/update-role",
+      "/api/v1/projects/share/update-role",
       { body: { share_id: shareId, share_role: role } },
       options,
     );
   }
 
-  /** Shares you created, optionally for one ontology. */
-  list(ontologyId?: string, options?: RequestOptions): Promise<Share[]> {
+  /** Shares you created, optionally for one project. */
+  list(projectId?: string, options?: RequestOptions): Promise<Share[]> {
     return this.http.call(
       "Share list",
       "GET",
-      "/api/v1/ontologies/share/list",
-      { query: { project_id: ontologyId } },
+      "/api/v1/projects/share/list",
+      { query: { project_id: projectId } },
       options,
     );
   }
 
   /** Shares visible to you as a recipient (pending and accepted). */
   inbox(options?: RequestOptions): Promise<Share[]> {
-    return this.http.call("Share inbox", "GET", "/api/v1/ontologies/share/inbox", {}, options);
+    return this.http.call("Share inbox", "GET", "/api/v1/projects/share/inbox", {}, options);
   }
 
   accept(shareId: string, options?: RequestOptions): Promise<unknown> {
     return this.http.call(
       "Share accept",
       "POST",
-      "/api/v1/ontologies/share/accept",
+      "/api/v1/projects/share/accept",
       { body: { share_id: shareId } },
       options,
     );
@@ -100,7 +100,7 @@ export class Shares extends APIResource {
     return this.http.call(
       "Share leave",
       "POST",
-      "/api/v1/ontologies/share/leave",
+      "/api/v1/projects/share/leave",
       { body: { share_id: shareId } },
       options,
     );
@@ -108,7 +108,7 @@ export class Shares extends APIResource {
 
   /** Reconciles your local share vault against the source of truth. */
   syncInbox(options?: RequestOptions): Promise<unknown> {
-    return this.http.call("Share sync", "POST", "/api/v1/ontologies/share/sync", {}, options);
+    return this.http.call("Share sync", "POST", "/api/v1/projects/share/sync", {}, options);
   }
 }
 
@@ -125,42 +125,42 @@ export type AppMeta = Loose<{
 /** An app definition. See the app-builder docs for the full schema. */
 export type AppDefinition = JsonObject;
 
-/** Apps built on top of an ontology. */
+/** Apps built on top of a project. */
 export class Apps extends APIResource {
-  /** Apps across every ontology. */
+  /** Apps across every project. */
   listAll(options?: RequestOptions): Promise<AppMeta[]> {
     return this.http.call("App list all", "GET", "/api/v1/apps/list", {}, options);
   }
 
-  list(ontologyId: string, options?: RequestOptions): Promise<AppMeta[]> {
-    return this.http.call("App list", "GET", `/api/v1/apps/${seg(ontologyId)}/list`, {}, options);
+  list(projectId: string, options?: RequestOptions): Promise<AppMeta[]> {
+    return this.http.call("App list", "GET", `/api/v1/apps/${seg(projectId)}/list`, {}, options);
   }
 
-  get(ontologyId: string, appId: string, options?: RequestOptions): Promise<AppDefinition> {
+  get(projectId: string, appId: string, options?: RequestOptions): Promise<AppDefinition> {
     return this.http.call(
       "App get",
       "GET",
-      `/api/v1/apps/${seg(ontologyId)}/${seg(appId)}`,
+      `/api/v1/apps/${seg(projectId)}/${seg(appId)}`,
       {},
       options,
     );
   }
 
   /** Creates or updates an app and returns its id. */
-  save(ontologyId: string, app: AppDefinition, options?: RequestOptions): Promise<{ id: string }> {
+  save(projectId: string, app: AppDefinition, options?: RequestOptions): Promise<{ id: string }> {
     return this.http.call(
       "App save",
       "POST",
-      `/api/v1/apps/${seg(ontologyId)}/save`,
+      `/api/v1/apps/${seg(projectId)}/save`,
       { body: { app } },
       options,
     );
   }
 
-  async delete(ontologyId: string, appId: string, options?: RequestOptions): Promise<void> {
+  async delete(projectId: string, appId: string, options?: RequestOptions): Promise<void> {
     const envelope = await this.http.request(
       "DELETE",
-      `/api/v1/apps/${seg(ontologyId)}/${seg(appId)}`,
+      `/api/v1/apps/${seg(projectId)}/${seg(appId)}`,
       {},
       options,
     );
@@ -168,21 +168,21 @@ export class Apps extends APIResource {
   }
 
   /** Publishes a frozen, shareable snapshot of the current draft. */
-  publish(ontologyId: string, appId: string, options?: RequestOptions): Promise<unknown> {
+  publish(projectId: string, appId: string, options?: RequestOptions): Promise<unknown> {
     return this.http.call(
       "App publish",
       "POST",
-      `/api/v1/apps/${seg(ontologyId)}/${seg(appId)}/publish`,
+      `/api/v1/apps/${seg(projectId)}/${seg(appId)}/publish`,
       {},
       options,
     );
   }
 
   /** Removes the published snapshot (back to draft only). */
-  async unpublish(ontologyId: string, appId: string, options?: RequestOptions): Promise<void> {
+  async unpublish(projectId: string, appId: string, options?: RequestOptions): Promise<void> {
     const envelope = await this.http.request(
       "POST",
-      `/api/v1/apps/${seg(ontologyId)}/${seg(appId)}/unpublish`,
+      `/api/v1/apps/${seg(projectId)}/${seg(appId)}/unpublish`,
       {},
       options,
     );

@@ -3,7 +3,7 @@ import { unwrapMessage } from "../core/http.ts";
 import { APIResource } from "../core/resource.ts";
 import type { Compute, JsonObject, Loose, RequestOptions } from "../core/types.ts";
 
-export type Ontology = Loose<{
+export type Project = Loose<{
   id: string;
   name: string;
   description: string;
@@ -13,20 +13,20 @@ export type Ontology = Loose<{
   updated_at: string | null;
 }>;
 
-export interface SaveOntologyParams {
-  /** Omit to create a new ontology; pass an existing id to update it. */
+export interface SaveProjectParams {
+  /** Omit to create a new project; pass an existing id to update it. */
   id?: string;
   name?: string;
   description?: string;
 }
 
-export interface CopyOntologyParams {
+export interface CopyProjectParams {
   newName?: string;
   compute?: Compute;
 }
 
-export interface ImportOntologyParams {
-  /** Give the imported ontology a fresh id instead of reusing the exported one. */
+export interface ImportProjectParams {
+  /** Give the imported project a fresh id instead of reusing the exported one. */
   forceNewId?: boolean;
   compute?: Compute;
 }
@@ -39,16 +39,16 @@ export interface CreateFromContextParams {
   files?: Uploadable[];
 }
 
-export class Ontologies extends APIResource {
+export class Projects extends APIResource {
   readonly snapshots: Snapshots = new Snapshots(this.http);
 
   /**
-   * Creates (no `id`) or updates an ontology and returns its id.
+   * Creates (no `id`) or updates a project and returns its id.
    *
    * The backend replaces the whole record, so on update any field you leave
-   * out is read from the current ontology first and sent back unchanged.
+   * out is read from the current project first and sent back unchanged.
    */
-  async save(params: SaveOntologyParams, options?: RequestOptions): Promise<string> {
+  async save(params: SaveProjectParams, options?: RequestOptions): Promise<string> {
     let { name, description } = params;
     if (params.id && (name === undefined || description === undefined)) {
       const current = await this.get(params.id, options);
@@ -57,61 +57,60 @@ export class Ontologies extends APIResource {
     }
     const project: Record<string, unknown> = { id: params.id ?? null, name: name ?? null };
     if (description !== undefined) project.description = description;
-    const data = await this.http.call<{ ontology_id?: string; project_id?: string } | string>(
-      "Ontology save",
+    const data = await this.http.call<{ project_id?: string } | string>(
+      "Project save",
       "POST",
-      "/api/v1/ontologies/save",
+      "/api/v1/projects/save",
       { body: { project } },
       options,
     );
-    // Older servers return the id under `project_id`.
-    if (data && typeof data === "object") return (data.ontology_id ?? data.project_id) as string;
+    if (data && typeof data === "object") return data.project_id as string;
     return data;
   }
 
-  list(options?: RequestOptions): Promise<Ontology[]> {
-    return this.http.call("Ontology list", "GET", "/api/v1/ontologies/list", {}, options);
+  list(options?: RequestOptions): Promise<Project[]> {
+    return this.http.call("Project list", "GET", "/api/v1/projects/list", {}, options);
   }
 
-  /** Loads one ontology; `null` when it does not exist. */
-  get(id: string, options?: RequestOptions): Promise<Ontology | null> {
+  /** Loads one project; `null` when it does not exist. */
+  get(id: string, options?: RequestOptions): Promise<Project | null> {
     return this.http.call(
-      "Ontology load",
+      "Project load",
       "GET",
-      "/api/v1/ontologies/load",
+      "/api/v1/projects/load",
       { query: { project_id: id } },
       options,
     );
   }
 
-  /** Permanently deletes an ontology and all of its resources. */
+  /** Permanently deletes a project and all of its resources. */
   async delete(id: string, options?: RequestOptions): Promise<void> {
     const envelope = await this.http.request(
       "POST",
-      "/api/v1/ontologies/cleanup",
+      "/api/v1/projects/cleanup",
       {
         body: { project: { id } },
       },
       options,
     );
-    unwrapMessage("Ontology delete", envelope);
+    unwrapMessage("Project delete", envelope);
   }
 
-  copy(id: string, params: CopyOntologyParams = {}, options?: RequestOptions): Promise<unknown> {
+  copy(id: string, params: CopyProjectParams = {}, options?: RequestOptions): Promise<unknown> {
     const body: Record<string, unknown> = {
       project_id: id,
       new_project_name: params.newName ?? null,
     };
     if (params.compute) body.compute = params.compute;
-    return this.http.call("Ontology copy", "POST", "/api/v1/ontologies/copy", { body }, options);
+    return this.http.call("Project copy", "POST", "/api/v1/projects/copy", { body }, options);
   }
 
-  /** Exports one ontology as a JSON document that `import()` accepts. */
+  /** Exports one project as a JSON document that `import()` accepts. */
   export(id: string, options?: RequestOptions): Promise<JsonObject> {
     return this.http.call(
-      "Ontology export",
+      "Project export",
       "POST",
-      "/api/v1/ontologies/export-ontology",
+      "/api/v1/projects/export-project",
       { body: { project_id: id } },
       options,
     );
@@ -119,7 +118,7 @@ export class Ontologies extends APIResource {
 
   import(
     exportData: JsonObject,
-    params: ImportOntologyParams = {},
+    params: ImportProjectParams = {},
     options?: RequestOptions,
   ): Promise<unknown> {
     assertExport(exportData);
@@ -129,15 +128,15 @@ export class Ontologies extends APIResource {
     };
     if (params.compute) body.compute = params.compute;
     return this.http.call(
-      "Ontology import",
+      "Project import",
       "POST",
-      "/api/v1/ontologies/import-ontology",
+      "/api/v1/projects/import-project",
       { body },
       options,
     );
   }
 
-  /** Creates an ontology from free-text context and optional file attachments. */
+  /** Creates a project from free-text context and optional file attachments. */
   createFromContext(params: CreateFromContextParams, options?: RequestOptions): Promise<unknown> {
     const form = new FormData();
     form.set("context", params.context ?? "");
@@ -147,9 +146,9 @@ export class Ontologies extends APIResource {
       form.append("files", blob, filename);
     }
     return this.http.call(
-      "Ontology create from context",
+      "Project create from context",
       "POST",
-      "/api/v1/ontologies/create-from-context",
+      "/api/v1/projects/create-from-context",
       { form },
       options,
     );
@@ -158,7 +157,7 @@ export class Ontologies extends APIResource {
 
 export type Snapshot = Loose<{
   id: string;
-  ontology_id: string;
+  project_id: string;
   description: string | null;
   created_at: string;
 }>;
@@ -169,30 +168,30 @@ export interface RestoreSnapshotParams {
 }
 
 export class Snapshots extends APIResource {
-  create(ontologyId: string, description?: string, options?: RequestOptions): Promise<unknown> {
-    const body: Record<string, unknown> = { project_id: ontologyId };
+  create(projectId: string, description?: string, options?: RequestOptions): Promise<unknown> {
+    const body: Record<string, unknown> = { project_id: projectId };
     if (description !== undefined) body.description = description;
     return this.http.call(
       "Snapshot create",
       "POST",
-      "/api/v1/ontologies/snapshots/create",
+      "/api/v1/projects/snapshots/create",
       { body },
       options,
     );
   }
 
-  list(ontologyId: string, options?: RequestOptions): Promise<Snapshot[]> {
+  list(projectId: string, options?: RequestOptions): Promise<Snapshot[]> {
     return this.http.call(
       "Snapshot list",
       "GET",
-      "/api/v1/ontologies/snapshots/list",
-      { query: { project_id: ontologyId } },
+      "/api/v1/projects/snapshots/list",
+      { query: { project_id: projectId } },
       options,
     );
   }
 
   restore(
-    ontologyId: string,
+    projectId: string,
     snapshotId: string,
     params: RestoreSnapshotParams = {},
     options?: RequestOptions,
@@ -200,11 +199,11 @@ export class Snapshots extends APIResource {
     return this.http.call(
       "Snapshot restore",
       "POST",
-      "/api/v1/ontologies/snapshots/restore",
+      "/api/v1/projects/snapshots/restore",
       {
         body: {
           snapshot_id: snapshotId,
-          project_id: ontologyId,
+          project_id: projectId,
           create_safety_snapshot: params.createSafetySnapshot ?? true,
         },
       },
@@ -212,11 +211,11 @@ export class Snapshots extends APIResource {
     );
   }
 
-  async delete(ontologyId: string, snapshotId: string, options?: RequestOptions): Promise<void> {
+  async delete(projectId: string, snapshotId: string, options?: RequestOptions): Promise<void> {
     const envelope = await this.http.request(
       "POST",
-      "/api/v1/ontologies/snapshots/delete",
-      { body: { snapshot_id: snapshotId, project_id: ontologyId } },
+      "/api/v1/projects/snapshots/delete",
+      { body: { snapshot_id: snapshotId, project_id: projectId } },
       options,
     );
     unwrapMessage("Snapshot delete", envelope);
@@ -231,10 +230,10 @@ export interface ImportTemplateParams {
 export class Templates extends APIResource {
   /** Lists the marketplace templates. */
   list(options?: RequestOptions): Promise<unknown> {
-    return this.http.call("Template list", "GET", "/api/v1/ontologies/list-templates", {}, options);
+    return this.http.call("Template list", "GET", "/api/v1/projects/list-templates", {}, options);
   }
 
-  /** Creates a new ontology from a marketplace template. */
+  /** Creates a new project from a marketplace template. */
   import(
     templateId: string,
     params: ImportTemplateParams = {},
@@ -246,7 +245,7 @@ export class Templates extends APIResource {
     return this.http.call(
       "Template import",
       "POST",
-      "/api/v1/ontologies/import-template",
+      "/api/v1/projects/import-template",
       { body },
       options,
     );
@@ -254,12 +253,12 @@ export class Templates extends APIResource {
 }
 
 export class Workspace extends APIResource {
-  /** Exports every ontology in the workspace. */
+  /** Exports every project in the workspace. */
   export(options?: RequestOptions): Promise<JsonObject> {
     return this.http.call(
       "Workspace export",
       "POST",
-      "/api/v1/ontologies/export-workspace",
+      "/api/v1/projects/export-workspace",
       { body: {} },
       options,
     );
@@ -270,7 +269,7 @@ export class Workspace extends APIResource {
     return this.http.call(
       "Workspace import",
       "POST",
-      "/api/v1/ontologies/import-workspace",
+      "/api/v1/projects/import-workspace",
       { body: { export_data: exportData } },
       options,
     );

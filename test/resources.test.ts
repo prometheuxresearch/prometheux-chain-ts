@@ -49,89 +49,89 @@ const compute = { machine_id: "m1" };
 const roles = { source: 0, target: 1 };
 
 const cases: Case[] = [
-  // ── Ontologies ──────────────────────────────────────────────────────────
+  // ── Projects ──────────────────────────────────────────────────────────
   {
-    name: "ontologies.list",
-    call: (px) => px.ontologies.list(),
+    name: "projects.list",
+    call: (px) => px.projects.list(),
     method: "GET",
-    path: "/api/v1/ontologies/list",
+    path: "/api/v1/projects/list",
   },
   {
-    name: "ontologies.get",
-    call: (px) => px.ontologies.get("o1"),
+    name: "projects.get",
+    call: (px) => px.projects.get("o1"),
     method: "GET",
-    path: "/api/v1/ontologies/load",
+    path: "/api/v1/projects/load",
     query: { project_id: "o1" },
   },
   {
-    name: "ontologies.delete",
-    call: (px) => px.ontologies.delete("o1"),
+    name: "projects.delete",
+    call: (px) => px.projects.delete("o1"),
     method: "POST",
-    path: "/api/v1/ontologies/cleanup",
+    path: "/api/v1/projects/cleanup",
     body: { project: { id: "o1" } },
     returns: "void",
   },
   {
-    name: "ontologies.copy",
-    call: (px) => px.ontologies.copy("o1", { newName: "Copy", compute }),
+    name: "projects.copy",
+    call: (px) => px.projects.copy("o1", { newName: "Copy", compute }),
     method: "POST",
-    path: "/api/v1/ontologies/copy",
+    path: "/api/v1/projects/copy",
     body: { project_id: "o1", new_project_name: "Copy", compute },
   },
   {
-    name: "ontologies.copy (defaults)",
-    call: (px) => px.ontologies.copy("o1"),
+    name: "projects.copy (defaults)",
+    call: (px) => px.projects.copy("o1"),
     method: "POST",
-    path: "/api/v1/ontologies/copy",
+    path: "/api/v1/projects/copy",
     body: { project_id: "o1", new_project_name: null },
   },
   {
-    name: "ontologies.export",
-    call: (px) => px.ontologies.export("o1"),
+    name: "projects.export",
+    call: (px) => px.projects.export("o1"),
     method: "POST",
-    path: "/api/v1/ontologies/export-ontology",
+    path: "/api/v1/projects/export-project",
     body: { project_id: "o1" },
   },
   {
-    name: "ontologies.import",
-    call: (px) => px.ontologies.import({ project: "x" }, { forceNewId: true, compute }),
+    name: "projects.import",
+    call: (px) => px.projects.import({ project: "x" }, { forceNewId: true, compute }),
     method: "POST",
-    path: "/api/v1/ontologies/import-ontology",
+    path: "/api/v1/projects/import-project",
     body: { export_data: { project: "x" }, force_new_id: true, compute },
   },
   {
-    name: "ontologies.snapshots.create",
-    call: (px) => px.ontologies.snapshots.create("o1", "before refactor"),
+    name: "projects.snapshots.create",
+    call: (px) => px.projects.snapshots.create("o1", "before refactor"),
     method: "POST",
-    path: "/api/v1/ontologies/snapshots/create",
+    path: "/api/v1/projects/snapshots/create",
     body: { project_id: "o1", description: "before refactor" },
   },
   {
-    name: "ontologies.snapshots.list",
-    call: (px) => px.ontologies.snapshots.list("o1"),
+    name: "projects.snapshots.list",
+    call: (px) => px.projects.snapshots.list("o1"),
     method: "GET",
-    path: "/api/v1/ontologies/snapshots/list",
+    path: "/api/v1/projects/snapshots/list",
     query: { project_id: "o1" },
   },
   {
-    name: "ontologies.snapshots.restore",
-    call: (px) => px.ontologies.snapshots.restore("o1", "s1"),
+    name: "projects.snapshots.restore",
+    call: (px) => px.projects.snapshots.restore("o1", "s1"),
     method: "POST",
-    path: "/api/v1/ontologies/snapshots/restore",
+    path: "/api/v1/projects/snapshots/restore",
     body: { snapshot_id: "s1", project_id: "o1", create_safety_snapshot: true },
   },
   {
-    name: "ontologies.snapshots.restore (no safety snapshot)",
-    call: (px) => px.ontologies.snapshots.restore("o1", "s1", { createSafetySnapshot: false }),
+    name: "projects.snapshots.restore (no safety snapshot)",
+    call: (px) => px.projects.snapshots.restore("o1", "s1", { createSafetySnapshot: false }),
     method: "POST",
-    path: "/api/v1/ontologies/snapshots/restore",
+    path: "/api/v1/projects/snapshots/restore",
     body: { snapshot_id: "s1", project_id: "o1", create_safety_snapshot: false },
   },
   {
-    name: "ontologies.snapshots.delete",
-    call: (px) => px.ontologies.snapshots.delete("o1", "s1"),
+    name: "projects.snapshots.delete",
+    call: (px) => px.projects.snapshots.delete("o1", "s1"),
     method: "POST",
-    path: "/api/v1/ontologies/snapshots/delete",
+    path: "/api/v1/projects/snapshots/delete",
     body: { snapshot_id: "s1", project_id: "o1" },
     returns: "void",
   },
@@ -139,27 +139,27 @@ const cases: Case[] = [
     name: "templates.list",
     call: (px) => px.templates.list(),
     method: "GET",
-    path: "/api/v1/ontologies/list-templates",
+    path: "/api/v1/projects/list-templates",
   },
   {
     name: "templates.import",
     call: (px) => px.templates.import("t1", { newName: "From template", compute }),
     method: "POST",
-    path: "/api/v1/ontologies/import-template",
+    path: "/api/v1/projects/import-template",
     body: { template_id: "t1", new_project_name: "From template", compute },
   },
   {
     name: "workspace.export",
     call: (px) => px.workspace.export(),
     method: "POST",
-    path: "/api/v1/ontologies/export-workspace",
+    path: "/api/v1/projects/export-workspace",
     body: {},
   },
   {
     name: "workspace.import",
     call: (px) => px.workspace.import({ projects: [] }),
     method: "POST",
-    path: "/api/v1/ontologies/import-workspace",
+    path: "/api/v1/projects/import-workspace",
     body: { export_data: { projects: [] } },
   },
 
@@ -410,7 +410,7 @@ const cases: Case[] = [
   },
   {
     name: "concepts.searchSimilar",
-    call: (px) => px.concepts.searchSimilar("revenue", { topK: 3, excludeOntologyId: "o1" }),
+    call: (px) => px.concepts.searchSimilar("revenue", { topK: 3, excludeProjectId: "o1" }),
     method: "GET",
     path: "/api/v1/concepts/search-similar",
     query: { query: "revenue", top_k: "3", exclude_project_id: "o1" },
@@ -472,14 +472,14 @@ const cases: Case[] = [
     name: "ontologySchema.save",
     call: (px) => px.ontologySchema.save("o1", { nodes: [] }),
     method: "POST",
-    path: "/api/v1/concepts/o1/save-ontology-schema",
+    path: "/api/v1/concepts/o1/save-project-schema",
     body: { ontology_schema_data: { nodes: [] } },
   },
   {
     name: "ontologySchema.load",
     call: (px) => px.ontologySchema.load("o1"),
     method: "GET",
-    path: "/api/v1/concepts/o1/load-ontology-schema",
+    path: "/api/v1/concepts/o1/load-project-schema",
   },
   {
     name: "ontologySchema.setConceptType",
@@ -490,14 +490,14 @@ const cases: Case[] = [
         edgeTarget: "company",
       }),
     method: "PATCH",
-    path: "/api/v1/concepts/o1/concepts/works%20at/ontology-schema-type",
+    path: "/api/v1/concepts/o1/concepts/works%20at/project-schema-type",
     body: { ontology_schema_type: "edge", edge_source: "person", edge_target: "company" },
   },
   {
     name: "ontologySchema.setConceptType (reset)",
     call: (px) => px.ontologySchema.setConceptType("o1", "c", { type: null }),
     method: "PATCH",
-    path: "/api/v1/concepts/o1/concepts/c/ontology-schema-type",
+    path: "/api/v1/concepts/o1/concepts/c/project-schema-type",
     body: { ontology_schema_type: null },
   },
   {
@@ -726,10 +726,10 @@ const cases: Case[] = [
     path: "/api/v1/knowledge/onboarding-status",
   },
   {
-    name: "context.ontologyText",
-    call: (px) => px.context.ontologyText("o1", { refresh: true }),
+    name: "context.projectText",
+    call: (px) => px.context.projectText("o1", { refresh: true }),
     method: "GET",
-    path: "/api/v1/knowledge/ontology/o1/text",
+    path: "/api/v1/knowledge/project/o1/text",
     query: { refresh: "true" },
   },
 
@@ -750,8 +750,8 @@ const cases: Case[] = [
     query: { limit: "50" },
   },
   {
-    name: "chatSessions.list (by ontology)",
-    call: (px) => px.chatSessions.list({ ontologyId: "o1", limit: 5 }),
+    name: "chatSessions.list (by project)",
+    call: (px) => px.chatSessions.list({ projectId: "o1", limit: 5 }),
     method: "GET",
     path: "/api/v1/chat-history/sessions",
     query: { limit: "5", project_id: "o1" },
@@ -803,7 +803,7 @@ const cases: Case[] = [
     call: (px) =>
       px.shares.create("o1", { email: "ana@example.com" }, "viewer", { expiresInMinutes: 60 }),
     method: "POST",
-    path: "/api/v1/ontologies/share",
+    path: "/api/v1/projects/share",
     body: {
       project_id: "o1",
       recipient: { email: "ana@example.com" },
@@ -815,55 +815,55 @@ const cases: Case[] = [
     name: "shares.revoke",
     call: (px) => px.shares.revoke({ shareId: "sh1" }),
     method: "POST",
-    path: "/api/v1/ontologies/share/revoke",
+    path: "/api/v1/projects/share/revoke",
     body: { share_id: "sh1" },
   },
   {
     name: "shares.revoke (by recipient)",
-    call: (px) => px.shares.revoke({ ontologyId: "o1", recipientSub: "u1" }),
+    call: (px) => px.shares.revoke({ projectId: "o1", recipientSub: "u1" }),
     method: "POST",
-    path: "/api/v1/ontologies/share/revoke",
+    path: "/api/v1/projects/share/revoke",
     body: { project_id: "o1", recipient_sub: "u1" },
   },
   {
     name: "shares.updateRole",
     call: (px) => px.shares.updateRole("sh1", "editor"),
     method: "POST",
-    path: "/api/v1/ontologies/share/update-role",
+    path: "/api/v1/projects/share/update-role",
     body: { share_id: "sh1", share_role: "editor" },
   },
   {
     name: "shares.list",
     call: (px) => px.shares.list("o1"),
     method: "GET",
-    path: "/api/v1/ontologies/share/list",
+    path: "/api/v1/projects/share/list",
     query: { project_id: "o1" },
   },
   {
     name: "shares.inbox",
     call: (px) => px.shares.inbox(),
     method: "GET",
-    path: "/api/v1/ontologies/share/inbox",
+    path: "/api/v1/projects/share/inbox",
   },
   {
     name: "shares.accept",
     call: (px) => px.shares.accept("sh1"),
     method: "POST",
-    path: "/api/v1/ontologies/share/accept",
+    path: "/api/v1/projects/share/accept",
     body: { share_id: "sh1" },
   },
   {
     name: "shares.leave",
     call: (px) => px.shares.leave("sh1"),
     method: "POST",
-    path: "/api/v1/ontologies/share/leave",
+    path: "/api/v1/projects/share/leave",
     body: { share_id: "sh1" },
   },
   {
     name: "shares.syncInbox",
     call: (px) => px.shares.syncInbox(),
     method: "POST",
-    path: "/api/v1/ontologies/share/sync",
+    path: "/api/v1/projects/share/sync",
   },
   {
     name: "apps.listAll",
@@ -1158,7 +1158,7 @@ const cases: Case[] = [
       px.vadalog.validate("a(1).", {
         conceptType: "logic",
         conceptName: "a",
-        ontologyId: "o1",
+        projectId: "o1",
         conceptConfig: { k: 1 },
       }),
     method: "POST",
@@ -1207,8 +1207,8 @@ const cases: Case[] = [
 
 /** Methods whose request shape is covered by dedicated tests elsewhere. */
 const COVERED_ELSEWHERE: Record<string, string> = {
-  "ontologies.save": "client.test.ts — returns the id, legacy key",
-  "ontologies.createFromContext": "this file — multipart",
+  "projects.save": "client.test.ts — returns the id, legacy key",
+  "projects.createFromContext": "this file — multipart",
   "files.upload": "client.test.ts — multipart",
   "files.download": "streaming.test.ts — downloads",
   "concepts.download": "this file — download query",
@@ -1259,15 +1259,15 @@ describe.each(cases)("$name", (c) => {
 });
 
 describe("requests that are not plain JSON", () => {
-  it("ontologies.createFromContext sends multipart with JSON-encoded concept names", async () => {
+  it("projects.createFromContext sends multipart with JSON-encoded concept names", async () => {
     const { px, calls } = mockClient([() => json(SUCCESS)]);
-    await px.ontologies.createFromContext({
+    await px.projects.createFromContext({
       context: "Airline operations",
       conceptNames: ["flight", "delay"],
       files: [new File(["notes"], "notes.txt"), new Uint8Array([1, 2, 3])],
     });
     const req = calls[0];
-    expect(req?.url.pathname).toBe(`${BASE_PATH}/api/v1/ontologies/create-from-context`);
+    expect(req?.url.pathname).toBe(`${BASE_PATH}/api/v1/projects/create-from-context`);
     const form = req?.body as FormData;
     expect(form.get("context")).toBe("Airline operations");
     expect(form.get("concept_names")).toBe('["flight","delay"]');
@@ -1276,9 +1276,9 @@ describe("requests that are not plain JSON", () => {
     expect(await files[0]?.text()).toBe("notes");
   });
 
-  it("ontologies.createFromContext sends an empty list when no names are given", async () => {
+  it("projects.createFromContext sends an empty list when no names are given", async () => {
     const { px, calls } = mockClient([() => json(SUCCESS)]);
-    await px.ontologies.createFromContext({ context: "x" });
+    await px.projects.createFromContext({ context: "x" });
     const form = calls[0]?.body as FormData;
     expect(form.get("concept_names")).toBe("[]");
     expect(form.getAll("files")).toEqual([]);
@@ -1354,7 +1354,7 @@ describe("requests that are not plain JSON", () => {
 
 describe("argument validation (no request is sent)", () => {
   it.each([
-    ["ontologies.import({})", (px: Prometheux) => px.ontologies.import({})],
+    ["projects.import({})", (px: Prometheux) => px.projects.import({})],
     ["workspace.import({})", (px: Prometheux) => px.workspace.import({})],
     ["datasources.delete([])", (px: Prometheux) => px.datasources.delete([])],
     ["concepts.delete(id, [])", (px: Prometheux) => px.concepts.delete("o1", [])],

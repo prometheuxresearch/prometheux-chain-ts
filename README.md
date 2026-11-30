@@ -1,7 +1,7 @@
 # @pmtx/chain
 
 TypeScript SDK for [Prometheux](https://www.prometheux.ai): build, evolve and deploy your
-ontologies from Node.js or the browser. It is the TypeScript counterpart of the
+projects from Node.js or the browser. It is the TypeScript counterpart of the
 [`prometheux-chain`](https://pypi.org/project/prometheux-chain/) Python SDK and covers the same
 backend surface.
 
@@ -27,9 +27,9 @@ const px = new Prometheux({
   baseUrl: "https://api.prometheux.ai/jarvispy/<organization>/<username>",
 });
 
-const ontologyId = await px.ontologies.save({ name: "companies" });
+const projectId = await px.projects.save({ name: "companies" });
 
-await px.concepts.save(ontologyId, {
+await px.concepts.save(projectId, {
   definition: `
     company("Apple", "Redwood City, CA").
     company("Google", "Mountain View, CA").
@@ -39,9 +39,9 @@ await px.concepts.save(ontologyId, {
   `,
 });
 
-await px.concepts.run(ontologyId, "location");
+await px.concepts.run(projectId, "location");
 
-const page = await px.concepts.fetchResults(ontologyId, "location", { pageSize: 50 });
+const page = await px.concepts.fetchResults(projectId, "location", { pageSize: 50 });
 console.log(page.results.columnNames, page.results.facts, page.pagination.total_count);
 ```
 
@@ -66,7 +66,7 @@ Every method also takes an optional last argument `{ signal, timeout, headers }`
 
 ```ts
 const controller = new AbortController();
-await px.concepts.run(ontologyId, "location", {}, { signal: controller.signal, timeout: 60_000 });
+await px.concepts.run(projectId, "location", {}, { signal: controller.signal, timeout: 60_000 });
 ```
 
 ## Streaming
@@ -74,7 +74,7 @@ await px.concepts.run(ontologyId, "location", {}, { signal: controller.signal, t
 **Agent chat** (NDJSON). Events are a discriminated union, so narrowing on `type` types `data`:
 
 ```ts
-for await (const event of px.agent.chat(ontologyId, "What does this ontology do?")) {
+for await (const event of px.agent.chat(projectId, "What does this project do?")) {
   if (event.type === "content") process.stdout.write(event.data.chunk);
   if (event.type === "tool_start") console.log("\n→", event.data.tool);
 }
@@ -83,13 +83,13 @@ for await (const event of px.agent.chat(ontologyId, "What does this ontology do?
 **Concept runs with live status** (WebSocket). Iteration ends after `complete` or `error`:
 
 ```ts
-for await (const event of px.concepts.runStream(ontologyId, "location", { runMode: "all" })) {
+for await (const event of px.concepts.runStream(projectId, "location", { runMode: "all" })) {
   if (event.event === "concept_status") console.log(event.data);
   if (event.event === "complete") console.log("done:", event.data.status);
 }
 ```
 
-**Context auto-seed** (NDJSON): `px.context.autoSeed({ scopeId: ontologyId })`.
+**Context auto-seed** (NDJSON): `px.context.autoSeed({ scopeId: projectId })`.
 
 A stream that stalls or drops ends with a terminal `error` event instead of throwing. Errors
 returned before the stream starts (bad token, plan limits) are thrown.
@@ -168,7 +168,7 @@ All extend `PrometheuxError`.
 import { QuotaExceededError } from "@pmtx/chain";
 
 try {
-  await px.ontologies.save({ name: "one-too-many" });
+  await px.projects.save({ name: "one-too-many" });
 } catch (error) {
   if (error instanceof QuotaExceededError) console.log("Plan limit:", error.code);
   else throw error;
@@ -195,13 +195,13 @@ The Python SDK is a flat list of functions. Here they are grouped under resource
 
 | Python (`px.*`)                                                | TypeScript (`px.*`)                                                     |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `save_ontology`                                                | `ontologies.save`                                                       |
-| `list_ontologies` / `load_ontology`                            | `ontologies.list` / `ontologies.get`                                    |
-| `cleanup_ontologies`                                           | `ontologies.delete`                                                     |
-| `copy_ontology`                                                | `ontologies.copy`                                                       |
-| `export_ontology` / `import_ontology`                          | `ontologies.export` / `ontologies.import`                               |
-| `create_ontology_from_context`                                 | `ontologies.createFromContext`                                          |
-| `create/list/restore/delete_snapshot`                          | `ontologies.snapshots.create/list/restore/delete`                       |
+| `save_project`                                                 | `projects.save`                                                         |
+| `list_projects` / `load_project`                               | `projects.list` / `projects.get`                                        |
+| `cleanup_projects`                                             | `projects.delete`                                                       |
+| `copy_project`                                                 | `projects.copy`                                                         |
+| `export_project` / `import_project`                            | `projects.export` / `projects.import`                                   |
+| `create_project_from_context`                                  | `projects.createFromContext`                                            |
+| `create/list/restore/delete_snapshot`                          | `projects.snapshots.create/list/restore/delete`                         |
 | `export_workspace` / `import_workspace`                        | `workspace.export` / `workspace.import`                                 |
 | `list_templates` / `import_template`                           | `templates.list` / `templates.import`                                   |
 | `connect_sources` / `list_sources`                             | `datasources.connect` / `datasources.list`                              |
@@ -232,7 +232,7 @@ The Python SDK is a flat list of functions. Here they are grouped under resource
 | `list/create/get/update/delete_context_note`                   | `context.list/create/get/update/delete`                                 |
 | `create_context_notes_from_file`                               | `context.createFromFile`                                                |
 | `create_context_edge` / `search_context_notes`                 | `context.createEdge` / `context.search`                                 |
-| `auto_seed` / `ontology_text`                                  | `context.autoSeed` / `context.ontologyText`                             |
+| `auto_seed` / `project_text`                                   | `context.autoSeed` / `context.projectText`                              |
 | `interview_template` / `submit_interview`                      | `context.interviewTemplate` / `context.submitInterview`                 |
 | `onboarding_status`                                            | `context.onboardingStatus`                                              |
 | `agent_chat` / `agent_reset`                                   | `agent.chat` / `agent.reset`                                            |
@@ -264,7 +264,7 @@ Deliberate differences from the Python SDK:
 
 - `delete` takes the ids or names to delete and throws on an empty list. There is no "delete
   everything" call; the backend no longer supports one.
-- `ontologies.save({ id, ... })` keeps the fields you leave out. The backend replaces the whole
+- `projects.save({ id, ... })` keeps the fields you leave out. The backend replaces the whole
   record, so the SDK reads the current name and description first; the Python SDK would reset
   them.
 - `concepts.run` does not send `persist_outputs` unless you set it, so results stay fetchable (the

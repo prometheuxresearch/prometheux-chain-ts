@@ -27,7 +27,7 @@ describe("error mapping", () => {
     const { px } = mockClient([() => json({ status: "error", message: "boom" }, status)], {
       maxRetries: 0,
     });
-    const error = await px.ontologies.save({ name: "x" }).catch((e: unknown) => e);
+    const error = await px.projects.save({ name: "x" }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ctor);
     expect(error).toBeInstanceOf(APIError);
     expect((error as APIError).status).toBe(status);
@@ -37,7 +37,7 @@ describe("error mapping", () => {
 
   it("uses the base APIError for unmapped 4xx codes", async () => {
     const { px } = mockClient([() => json({ detail: "teapot" }, 418)]);
-    const error = await px.ontologies.list().catch((e: unknown) => e);
+    const error = await px.projects.list().catch((e: unknown) => e);
     expect(error).toBeInstanceOf(APIError);
     expect(error).not.toBeInstanceOf(BadRequestError);
     expect((error as Error).message).toBe("HTTP Error 418: teapot");
@@ -46,7 +46,7 @@ describe("error mapping", () => {
   it("stringifies structured FastAPI validation details", async () => {
     const detail = [{ loc: ["body", "name"], msg: "field required" }];
     const { px } = mockClient([() => json({ detail }, 422)]);
-    const error = await px.ontologies.save({}).catch((e: unknown) => e);
+    const error = await px.projects.save({}).catch((e: unknown) => e);
     expect((error as Error).message).toContain("field required");
   });
 
@@ -54,19 +54,19 @@ describe("error mapping", () => {
     const { px } = mockClient([() => new Response("Bad Gateway", { status: 502 })], {
       maxRetries: 0,
     });
-    const error = await px.ontologies.list().catch((e: unknown) => e);
+    const error = await px.projects.list().catch((e: unknown) => e);
     expect(error).toBeInstanceOf(InternalServerError);
     expect((error as APIError).body).toBe("Bad Gateway");
   });
 
   it("rejects a success status with an unparseable body", async () => {
     const { px } = mockClient([() => new Response("<html>login</html>", { status: 200 })]);
-    await expect(px.ontologies.list()).rejects.toThrow(/Invalid JSON response from server/);
+    await expect(px.projects.list()).rejects.toThrow(/Invalid JSON response from server/);
   });
 
   it("names errors after their class", async () => {
     const { px } = mockClient([() => json({}, 409)]);
-    const error = (await px.ontologies.save({ name: "x" }).catch((e: unknown) => e)) as Error;
+    const error = (await px.projects.save({ name: "x" }).catch((e: unknown) => e)) as Error;
     expect(error.name).toBe("ConflictError");
     expect(error.message).toBe("HTTP Error 409");
   });
@@ -78,20 +78,20 @@ describe("retries", () => {
       [() => json({}, 429, { "retry-after": "0" }), () => json({}, 429, { "retry-after": "0" })],
       { maxRetries: 1 },
     );
-    await expect(px.ontologies.list()).rejects.toBeInstanceOf(RateLimitError);
+    await expect(px.projects.list()).rejects.toBeInstanceOf(RateLimitError);
     expect(calls).toHaveLength(2);
   });
 
   it("does not retry 4xx errors other than 429", async () => {
     const { px, calls } = mockClient([() => json({}, 404), () => ok([])]);
-    await expect(px.ontologies.list()).rejects.toThrow();
+    await expect(px.projects.list()).rejects.toThrow();
     expect(calls).toHaveLength(1);
   });
 
   it("stops waiting between retries when the caller aborts", async () => {
     const { px, calls } = mockClient([() => json({}, 503, { "retry-after": "10" })]);
     const controller = new AbortController();
-    const pending = px.ontologies.list({ signal: controller.signal });
+    const pending = px.projects.list({ signal: controller.signal });
     setTimeout(() => controller.abort(new Error("gave up")), 20);
     await expect(pending).rejects.toThrow("gave up");
     expect(calls).toHaveLength(1);
@@ -103,7 +103,7 @@ describe("headers", () => {
     const { px, calls } = mockClient([() => ok([])], {
       defaultHeaders: { "X-Team": "data", Authorization: "ignored" },
     });
-    await px.ontologies.list({ headers: { "X-Request-Id": "r1" } });
+    await px.projects.list({ headers: { "X-Request-Id": "r1" } });
     const headers = calls[0]?.headers;
     expect(headers?.get("x-team")).toBe("data");
     expect(headers?.get("x-request-id")).toBe("r1");

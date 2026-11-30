@@ -32,7 +32,7 @@ describe("NDJSON streams", () => {
           '{"type":"content","data":{"chu',
           'nk":"Hel"}}\n{"type":"content","data":{"chunk":"lo"}}\n',
           "\nnot json\n",
-          '{"type":"done","data":{"ontology_id":"o"}}',
+          '{"type":"done","data":{"project_id":"o"}}',
         ]),
     ]);
     const events = await collect(px.agent.chat("o", "hi", { sessionId: "s1" }));

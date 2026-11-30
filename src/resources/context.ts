@@ -28,7 +28,7 @@ export type ContextNote = Loose<{
 }>;
 
 export interface ListContextParams {
-  /** The ontology id, for ontology-scoped notes. */
+  /** The project id, for project-scoped notes. */
   scopeId?: string;
   kinds?: ContextKind[];
 }
@@ -292,16 +292,16 @@ export class Context extends APIResource {
     );
   }
 
-  /** The Document view of an ontology: summary plus rendered Vadalog. */
-  ontologyText(
-    ontologyId: string,
+  /** The Document view of a project: summary plus rendered Vadalog. */
+  projectText(
+    projectId: string,
     params: { refresh?: boolean } = {},
     options?: RequestOptions,
   ): Promise<unknown> {
     return this.http.call(
-      "Ontology text",
+      "Project text",
       "GET",
-      `/api/v1/knowledge/ontology/${seg(ontologyId)}/text`,
+      `/api/v1/knowledge/project/${seg(projectId)}/text`,
       { query: { refresh: params.refresh ?? false } },
       options,
     );
