@@ -27,11 +27,11 @@ export interface BuildGraphParams {
 /** Lineage views and graph analytics over concept output. */
 export class Graphs extends APIResource {
   /** Concept-level lineage: nodes plus transitive dependency edges. */
-  conceptLineage(ontologyId: string, options?: RequestOptions): Promise<unknown> {
+  conceptLineage(projectId: string, options?: RequestOptions): Promise<unknown> {
     return this.http.call(
       "Concept lineage",
       "POST",
-      `/api/v1/kgs/${seg(ontologyId)}/visualize-concept-lineage`,
+      `/api/v1/kgs/${seg(projectId)}/visualize-concept-lineage`,
       { body: {} },
       options,
     );
@@ -39,7 +39,7 @@ export class Graphs extends APIResource {
 
   /** Builds a graph visualisation from an edge predicate's facts. */
   build(
-    ontologyId: string,
+    projectId: string,
     outputPredicate: string,
     columnRoles: ColumnRoles,
     params: BuildGraphParams = {},
@@ -50,7 +50,7 @@ export class Graphs extends APIResource {
     return this.http.call(
       "Graph build",
       "POST",
-      `/api/v1/kgs/${seg(ontologyId)}/build-graph/${seg(outputPredicate)}`,
+      `/api/v1/kgs/${seg(projectId)}/build-graph/${seg(outputPredicate)}`,
       {
         body,
         query: {
@@ -75,7 +75,7 @@ export class Graphs extends APIResource {
 
   /** Runs an analytics function (e.g. `pagerank`, `cc`, `dc`, `paths`) over an edge predicate. */
   runAnalytics(
-    ontologyId: string,
+    projectId: string,
     outputPredicate: string,
     columnRoles: ColumnRoles,
     fn: string,
@@ -88,7 +88,7 @@ export class Graphs extends APIResource {
     return this.http.call(
       "Graph analytics",
       "POST",
-      `/api/v1/kgs/${seg(ontologyId)}/graph-analytics/${seg(outputPredicate)}`,
+      `/api/v1/kgs/${seg(projectId)}/graph-analytics/${seg(outputPredicate)}`,
       { body },
       options,
     );
@@ -99,22 +99,22 @@ export type SchemaElementType = "node" | "edge";
 
 /** The ontology schema editor: node/edge roles, lineage edits and OWL import. */
 export class OntologySchema extends APIResource {
-  save(ontologyId: string, schema: JsonValue, options?: RequestOptions): Promise<unknown> {
+  save(projectId: string, schema: JsonValue, options?: RequestOptions): Promise<unknown> {
     return this.http.call(
       "Ontology schema save",
       "POST",
-      `/api/v1/concepts/${seg(ontologyId)}/save-ontology-schema`,
+      `/api/v1/concepts/${seg(projectId)}/save-project-schema`,
       { body: { ontology_schema_data: schema } },
       options,
     );
   }
 
   /** The saved schema, or `null` when none is set. */
-  load(ontologyId: string, options?: RequestOptions): Promise<JsonValue | null> {
+  load(projectId: string, options?: RequestOptions): Promise<JsonValue | null> {
     return this.http.call(
       "Ontology schema load",
       "GET",
-      `/api/v1/concepts/${seg(ontologyId)}/load-ontology-schema`,
+      `/api/v1/concepts/${seg(projectId)}/load-project-schema`,
       {},
       options,
     );
@@ -122,7 +122,7 @@ export class OntologySchema extends APIResource {
 
   /** Marks a concept as a schema node, an edge (with endpoints), or resets it (`type: null`). */
   setConceptType(
-    ontologyId: string,
+    projectId: string,
     conceptName: string,
     params: { type: SchemaElementType | null; edgeSource?: string; edgeTarget?: string },
     options?: RequestOptions,
@@ -133,7 +133,7 @@ export class OntologySchema extends APIResource {
     return this.http.call(
       "Ontology schema set concept type",
       "PATCH",
-      `/api/v1/concepts/${seg(ontologyId)}/concepts/${seg(conceptName)}/ontology-schema-type`,
+      `/api/v1/concepts/${seg(projectId)}/concepts/${seg(conceptName)}/project-schema-type`,
       { body },
       options,
     );
@@ -141,7 +141,7 @@ export class OntologySchema extends APIResource {
 
   /** Adds one schema node or edge to the lineage. */
   addToLineage(
-    ontologyId: string,
+    projectId: string,
     elementType: SchemaElementType,
     elementData: JsonObject,
     allNodes: JsonValue[] = [],
@@ -150,7 +150,7 @@ export class OntologySchema extends APIResource {
     return this.http.call(
       "Ontology schema add to lineage",
       "POST",
-      `/api/v1/concepts/${seg(ontologyId)}/add-to-lineage`,
+      `/api/v1/concepts/${seg(projectId)}/add-to-lineage`,
       { body: { element_type: elementType, element_data: elementData, all_nodes: allNodes } },
       options,
     );
@@ -158,7 +158,7 @@ export class OntologySchema extends APIResource {
 
   /** Converts an OWL document into the schema editor's format. */
   importOwl(
-    ontologyId: string,
+    projectId: string,
     owlContent: string,
     baseNamespace?: string,
     options?: RequestOptions,
@@ -168,7 +168,7 @@ export class OntologySchema extends APIResource {
     return this.http.call(
       "Ontology schema import OWL",
       "POST",
-      `/api/v1/concepts/${seg(ontologyId)}/import-owl`,
+      `/api/v1/concepts/${seg(projectId)}/import-owl`,
       { body },
       options,
     );

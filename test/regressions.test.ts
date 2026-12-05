@@ -18,7 +18,7 @@ describe("removed delete-all calls (backend requires a non-empty list)", () => {
   });
 });
 
-describe("ontologies.save keeps fields left out of an update", () => {
+describe("projects.save keeps fields left out of an update", () => {
   const current = {
     id: "o1",
     name: "Finance",
@@ -30,11 +30,11 @@ describe("ontologies.save keeps fields left out of an update", () => {
   };
 
   it("fills in the current name when only the description changes", async () => {
-    const { px, calls } = mockClient([() => ok(current), () => ok({ ontology_id: "o1" })]);
-    await px.ontologies.save({ id: "o1", description: "New description" });
+    const { px, calls } = mockClient([() => ok(current), () => ok({ project_id: "o1" })]);
+    await px.projects.save({ id: "o1", description: "New description" });
     expect(calls.map((c) => `${c.method} ${c.url.pathname.replace(BASE_PATH, "")}`)).toEqual([
-      "GET /api/v1/ontologies/load",
-      "POST /api/v1/ontologies/save",
+      "GET /api/v1/projects/load",
+      "POST /api/v1/projects/save",
     ]);
     expect(calls[1]?.body).toEqual({
       project: { id: "o1", name: "Finance", description: "New description" },
@@ -42,23 +42,23 @@ describe("ontologies.save keeps fields left out of an update", () => {
   });
 
   it("fills in the current description when only the name changes", async () => {
-    const { px, calls } = mockClient([() => ok(current), () => ok({ ontology_id: "o1" })]);
-    await px.ontologies.save({ id: "o1", name: "Finance v2" });
+    const { px, calls } = mockClient([() => ok(current), () => ok({ project_id: "o1" })]);
+    await px.projects.save({ id: "o1", name: "Finance v2" });
     expect(calls[1]?.body).toEqual({
       project: { id: "o1", name: "Finance v2", description: "Ledger rules" },
     });
   });
 
   it("does not read first when both fields are given, or when creating", async () => {
-    const { px, calls } = mockClient([() => ok({ ontology_id: "o1" })]);
-    await px.ontologies.save({ id: "o1", name: "n", description: "d" });
-    await px.ontologies.save({ name: "new" });
+    const { px, calls } = mockClient([() => ok({ project_id: "o1" })]);
+    await px.projects.save({ id: "o1", name: "n", description: "d" });
+    await px.projects.save({ name: "new" });
     expect(calls.every((c) => c.method === "POST")).toBe(true);
   });
 
   it("an explicit empty description is kept, not replaced", async () => {
-    const { px, calls } = mockClient([() => ok(current), () => ok({ ontology_id: "o1" })]);
-    await px.ontologies.save({ id: "o1", description: "" });
+    const { px, calls } = mockClient([() => ok(current), () => ok({ project_id: "o1" })]);
+    await px.projects.save({ id: "o1", description: "" });
     expect(calls[1]?.body).toEqual({ project: { id: "o1", name: "Finance", description: "" } });
   });
 });

@@ -155,7 +155,7 @@ export class Vadalog extends APIResource {
    */
   validate(
     definition: string,
-    params: ProgramParams & { ontologyId?: string; conceptConfig?: JsonObject } = {},
+    params: ProgramParams & { projectId?: string; conceptConfig?: JsonObject } = {},
     options?: RequestOptions,
   ): Promise<ValidateResult> {
     const body: Record<string, unknown> = {
@@ -163,7 +163,7 @@ export class Vadalog extends APIResource {
       concept_type: params.conceptType ?? "logic",
       concept_name: params.conceptName ?? "",
     };
-    if (params.ontologyId !== undefined) body.project_id = params.ontologyId;
+    if (params.projectId !== undefined) body.project_id = params.projectId;
     if (params.conceptConfig !== undefined) body.concept_config = params.conceptConfig;
     return this.http.call(
       "Vadalog validate",
@@ -178,34 +178,34 @@ export class Vadalog extends APIResource {
 export interface OwlToVadalogParams {
   dataBasePath?: string;
   options?: JsonObject;
-  /** Also create the translated concepts in the ontology. */
+  /** Also create the translated concepts in the project. */
   addConcepts?: boolean;
 }
 
 /** Translation of SQL, RDF and OWL into Vadalog. */
 export class Vadalingo extends APIResource {
-  sqlToVadalog(ontologyId: string, sql: string, options?: RequestOptions): Promise<unknown> {
+  sqlToVadalog(projectId: string, sql: string, options?: RequestOptions): Promise<unknown> {
     return this.http.call(
       "Vadalingo translate SQL",
       "POST",
-      `/api/v1/vadalingo/${seg(ontologyId)}/translate/sql-to-vadalog`,
+      `/api/v1/vadalingo/${seg(projectId)}/translate/sql-to-vadalog`,
       { body: { sql_data: sql } },
       options,
     );
   }
 
-  rdfToVadalog(ontologyId: string, rdf: string, options?: RequestOptions): Promise<unknown> {
+  rdfToVadalog(projectId: string, rdf: string, options?: RequestOptions): Promise<unknown> {
     return this.http.call(
       "Vadalingo translate RDF",
       "POST",
-      `/api/v1/vadalingo/${seg(ontologyId)}/translate/rdf-to-vadalog`,
+      `/api/v1/vadalingo/${seg(projectId)}/translate/rdf-to-vadalog`,
       { body: { rdf_data: rdf } },
       options,
     );
   }
 
   owlToVadalog(
-    ontologyId: string,
+    projectId: string,
     owlContent: string,
     baseNamespace: string,
     params: OwlToVadalogParams = {},
@@ -221,7 +221,7 @@ export class Vadalingo extends APIResource {
     return this.http.call(
       "Vadalingo translate OWL",
       "POST",
-      `/api/v1/vadalingo/${seg(ontologyId)}/translate/owl-to-vadalog`,
+      `/api/v1/vadalingo/${seg(projectId)}/translate/owl-to-vadalog`,
       { body },
       options,
     );

@@ -17,7 +17,7 @@ export type CreatePolicyParams =
 
 export type Policy = Loose<{
   policy_id: string;
-  ontology_id: string;
+  project_id: string;
   concept_name: string;
   trigger_type: "cron" | "data_change";
   trigger_config: Partial<CronTrigger & DataChangeTrigger>;
@@ -34,7 +34,7 @@ export type Policy = Loose<{
 export type PolicyRun = Loose<{
   run_id: string;
   policy_id: string;
-  ontology_id: string;
+  project_id: string;
   concept_name: string;
   trigger_type: string;
   started_at: string;
@@ -58,7 +58,7 @@ export interface Pagination {
 /** Scheduled concept runs (cron or data-change triggers). */
 export class Policies extends APIResource {
   create(
-    ontologyId: string,
+    projectId: string,
     conceptName: string,
     params: CreatePolicyParams,
     options?: RequestOptions,
@@ -66,7 +66,7 @@ export class Policies extends APIResource {
     return this.http.call(
       "Policy create",
       "POST",
-      `/api/v1/schedules/${seg(ontologyId)}/policies`,
+      `/api/v1/schedules/${seg(projectId)}/policies`,
       {
         body: {
           concept_name: conceptName,
@@ -79,28 +79,28 @@ export class Policies extends APIResource {
     );
   }
 
-  list(ontologyId: string, conceptName?: string, options?: RequestOptions): Promise<Policy[]> {
+  list(projectId: string, conceptName?: string, options?: RequestOptions): Promise<Policy[]> {
     return this.http.call(
       "Policy list",
       "GET",
-      `/api/v1/schedules/${seg(ontologyId)}/policies`,
+      `/api/v1/schedules/${seg(projectId)}/policies`,
       { query: { concept_name: conceptName } },
       options,
     );
   }
 
-  get(ontologyId: string, policyId: string, options?: RequestOptions): Promise<Policy> {
+  get(projectId: string, policyId: string, options?: RequestOptions): Promise<Policy> {
     return this.http.call(
       "Policy get",
       "GET",
-      `/api/v1/schedules/${seg(ontologyId)}/policies/${seg(policyId)}`,
+      `/api/v1/schedules/${seg(projectId)}/policies/${seg(policyId)}`,
       {},
       options,
     );
   }
 
   update(
-    ontologyId: string,
+    projectId: string,
     policyId: string,
     params: { triggerConfig?: Partial<CronTrigger & DataChangeTrigger>; enabled?: boolean },
     options?: RequestOptions,
@@ -111,17 +111,17 @@ export class Policies extends APIResource {
     return this.http.call(
       "Policy update",
       "PATCH",
-      `/api/v1/schedules/${seg(ontologyId)}/policies/${seg(policyId)}`,
+      `/api/v1/schedules/${seg(projectId)}/policies/${seg(policyId)}`,
       { body },
       options,
     );
   }
 
   /** Deletes a policy and its scheduled job. */
-  async delete(ontologyId: string, policyId: string, options?: RequestOptions): Promise<void> {
+  async delete(projectId: string, policyId: string, options?: RequestOptions): Promise<void> {
     const envelope = await this.http.request(
       "DELETE",
-      `/api/v1/schedules/${seg(ontologyId)}/policies/${seg(policyId)}`,
+      `/api/v1/schedules/${seg(projectId)}/policies/${seg(policyId)}`,
       {},
       options,
     );
@@ -129,18 +129,18 @@ export class Policies extends APIResource {
   }
 
   /** Runs the scheduled concept now. */
-  trigger(ontologyId: string, policyId: string, options?: RequestOptions): Promise<unknown> {
+  trigger(projectId: string, policyId: string, options?: RequestOptions): Promise<unknown> {
     return this.http.call(
       "Policy trigger",
       "POST",
-      `/api/v1/schedules/${seg(ontologyId)}/policies/${seg(policyId)}/trigger`,
+      `/api/v1/schedules/${seg(projectId)}/policies/${seg(policyId)}/trigger`,
       {},
       options,
     );
   }
 
   runs(
-    ontologyId: string,
+    projectId: string,
     policyId: string,
     params: Pagination = {},
     options?: RequestOptions,
@@ -148,7 +148,7 @@ export class Policies extends APIResource {
     return this.http.call(
       "Policy run history",
       "GET",
-      `/api/v1/schedules/${seg(ontologyId)}/policies/${seg(policyId)}/runs`,
+      `/api/v1/schedules/${seg(projectId)}/policies/${seg(policyId)}/runs`,
       { query: { limit: params.limit ?? 50, offset: params.offset ?? 0 } },
       options,
     );

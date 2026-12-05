@@ -2,8 +2,7 @@ import { unwrapMessage } from "../core/http.ts";
 import { APIResource, seg } from "../core/resource.ts";
 import type { JsonValue, Loose, RequestOptions } from "../core/types.ts";
 
-/** `"project"` is accepted as a legacy alias for `"ontology"`. */
-export type ContextScope = "global" | "ontology" | "project";
+export type ContextScope = "global" | "project";
 export type ContextKind = "preference" | "fact" | "document_chunk" | "observation";
 /** `always` and `on_demand` make a note a standing rule; `retrieved` notes surface by relevance. */
 export type ContextActivation = "retrieved" | "always" | "on_demand";
@@ -11,7 +10,7 @@ export type ContextSource = "user" | "agent_writer" | "import";
 
 export type ContextNote = Loose<{
   id: string;
-  scope: "global" | "ontology";
+  scope: ContextScope;
   scope_id: string | null;
   kind: ContextKind;
   text: string;
@@ -28,7 +27,7 @@ export type ContextNote = Loose<{
 }>;
 
 export interface ListContextParams {
-  /** The ontology id, for ontology-scoped notes. */
+  /** The project id, for project-scoped notes. */
   scopeId?: string;
   kinds?: ContextKind[];
 }
@@ -292,16 +291,16 @@ export class Context extends APIResource {
     );
   }
 
-  /** The Document view of an ontology: summary plus rendered Vadalog. */
-  ontologyText(
-    ontologyId: string,
+  /** The Document view of a project: summary plus rendered Vadalog. */
+  projectText(
+    projectId: string,
     params: { refresh?: boolean } = {},
     options?: RequestOptions,
   ): Promise<unknown> {
     return this.http.call(
-      "Ontology text",
+      "Project text",
       "GET",
-      `/api/v1/knowledge/ontology/${seg(ontologyId)}/text`,
+      `/api/v1/knowledge/project/${seg(projectId)}/text`,
       { query: { refresh: params.refresh ?? false } },
       options,
     );

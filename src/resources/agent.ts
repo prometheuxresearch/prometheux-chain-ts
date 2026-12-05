@@ -19,7 +19,7 @@ type Usage = {
 
 /** One line of the agent's NDJSON stream. Narrow on `type`. */
 export type AgentEvent =
-  | { type: "metadata"; data: { ontology_id: string; model: string; context_loaded: boolean } }
+  | { type: "metadata"; data: { project_id: string; model: string; context_loaded: boolean } }
   | {
       type: "context_loaded";
       data: Loose<{
@@ -54,7 +54,7 @@ export type AgentEvent =
       type: "proposal";
       data: Loose<{
         tool: string;
-        ontology_id?: string;
+        project_id?: string;
         concept_name?: string;
         definition?: string;
         description?: string;
@@ -76,11 +76,11 @@ export type AgentEvent =
       data: Loose<{
         steps: unknown[];
         plan_id: string | null;
-        ontology_id: string | null;
+        project_id: string | null;
         summary?: string;
       }>;
     }
-  | { type: "clarification"; data: Loose<{ ontology_id: string | null }> }
+  | { type: "clarification"; data: Loose<{ project_id: string | null }> }
   | { type: "credential_request"; data: Loose<Record<string, unknown>> }
   | {
       type: "halted";
@@ -94,7 +94,7 @@ export type AgentEvent =
     }
   | {
       type: "done";
-      data: Loose<{ ontology_id: string; usage: { agent: Usage; auxiliary: Usage } }>;
+      data: Loose<{ project_id: string; usage: { agent: Usage; auxiliary: Usage } }>;
     }
   | { type: "session_meta"; data: { session_id: string; title: string } }
   /** Server-side failures carry `error`; a dropped connection carries `status` + `message`. */
@@ -107,13 +107,13 @@ export class Agent extends APIResource {
    * Sends a message to the Prometheux AI agent and streams its response.
    *
    * ```ts
-   * for await (const event of px.agent.chat(ontologyId, "What does this ontology do?")) {
+   * for await (const event of px.agent.chat(projectId, "What does this project do?")) {
    *   if (event.type === "content") process.stdout.write(event.data.chunk);
    * }
    * ```
    */
   chat(
-    ontologyId: string,
+    projectId: string,
     message: string,
     params: AgentChatParams = {},
     options?: RequestOptions,
@@ -124,7 +124,7 @@ export class Agent extends APIResource {
     if (params.attachmentPaths !== undefined) body.attachment_paths = params.attachmentPaths;
     return this.http.stream<AgentEvent>(
       "POST",
-      `/api/v1/agent/${seg(ontologyId)}/chat`,
+      `/api/v1/agent/${seg(projectId)}/chat`,
       { body },
       { ...options, headers: { Accept: "application/x-ndjson", ...options?.headers } },
     );
@@ -132,7 +132,7 @@ export class Agent extends APIResource {
 
   /** Clears a conversation session. Returns the server's confirmation message. */
   async reset(
-    ontologyId: string,
+    projectId: string,
     sessionId?: string,
     options?: RequestOptions,
   ): Promise<string | undefined> {
@@ -140,7 +140,7 @@ export class Agent extends APIResource {
     if (sessionId !== undefined) body.session_id = sessionId;
     const envelope = await this.http.request(
       "POST",
-      `/api/v1/agent/${seg(ontologyId)}/reset`,
+      `/api/v1/agent/${seg(projectId)}/reset`,
       { body },
       options,
     );
@@ -150,7 +150,7 @@ export class Agent extends APIResource {
 
 export type ChatSession = Loose<{
   id: string;
-  ontology_id: string | null;
+  project_id: string | null;
   title: string;
   created_at: string | null;
   updated_at: string | null;
@@ -160,14 +160,14 @@ export type ChatSession = Loose<{
 export class ChatSessions extends APIResource {
   /** Recent sessions, newest first. */
   list(
-    params: { ontologyId?: string; limit?: number } = {},
+    params: { projectId?: string; limit?: number } = {},
     options?: RequestOptions,
   ): Promise<ChatSession[]> {
     return this.http.call(
       "Chat session list",
       "GET",
       "/api/v1/chat-history/sessions",
-      { query: { limit: params.limit ?? 50, project_id: params.ontologyId } },
+      { query: { limit: params.limit ?? 50, project_id: params.projectId } },
       options,
     );
   }

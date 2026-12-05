@@ -6,7 +6,7 @@ import { Concepts } from "./resources/concepts.ts";
 import { Context } from "./resources/context.ts";
 import { DataSources, Files } from "./resources/data.ts";
 import { Graphs, OntologySchema } from "./resources/graphs.ts";
-import { Ontologies, Templates, Workspace } from "./resources/ontologies.ts";
+import { Projects, Templates, Workspace } from "./resources/projects.ts";
 import { Alerts, Policies } from "./resources/schedules.ts";
 import { Apps, Shares } from "./resources/sharing.ts";
 import { Vadalingo, Vadalog } from "./resources/vadalog.ts";
@@ -19,14 +19,14 @@ import { Vadalingo, Vadalog } from "./resources/vadalog.ts";
  *
  * // Reads PMTX_TOKEN and JARVISPY_URL from the environment by default.
  * const px = new Prometheux();
- * const ontologyId = await px.ontologies.save({ name: "demo" });
+ * const projectId = await px.projects.save({ name: "demo" });
  * ```
  */
 export class Prometheux {
   /** Low-level transport, for endpoints the SDK does not wrap yet. */
   readonly http: HttpClient;
 
-  readonly ontologies: Ontologies;
+  readonly projects: Projects;
   readonly templates: Templates;
   readonly workspace: Workspace;
   readonly concepts: Concepts;
@@ -52,7 +52,7 @@ export class Prometheux {
   constructor(options: ClientOptions = {}) {
     const http = new HttpClient(options);
     this.http = http;
-    this.ontologies = new Ontologies(http);
+    this.projects = new Projects(http);
     this.templates = new Templates(http);
     this.workspace = new Workspace(http);
     this.concepts = new Concepts(http);
