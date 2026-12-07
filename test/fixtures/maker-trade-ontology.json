@@ -1,0 +1,367 @@
+{
+  "ontology": {
+    "objectTypes": {
+      "Trade": {
+        "objectType": {
+          "apiName": "Trade",
+          "primaryKeys": ["tradeId"],
+          "propertyTypes": {
+            "tradeId": {
+              "apiName": "tradeId",
+              "type": {
+                "type": "string",
+                "string": {
+                  "isLongText": false,
+                  "supportsEfficientLeadingWildcard": false,
+                  "supportsExactMatching": true
+                }
+              }
+            },
+            "security": {
+              "apiName": "security",
+              "type": {
+                "type": "string",
+                "string": {
+                  "isLongText": false,
+                  "supportsEfficientLeadingWildcard": false,
+                  "supportsExactMatching": true
+                }
+              }
+            },
+            "qty": {
+              "apiName": "qty",
+              "type": {
+                "type": "integer",
+                "integer": {}
+              }
+            },
+            "settled": {
+              "apiName": "settled",
+              "type": {
+                "type": "boolean",
+                "boolean": {}
+              }
+            },
+            "bookedAt": {
+              "apiName": "bookedAt",
+              "type": {
+                "type": "timestamp",
+                "timestamp": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "actionTypes": {
+      "create-object-trade": {
+        "actionType": {
+          "metadata": {
+            "apiName": "create-object-trade",
+            "parameters": {
+              "tradeId": {
+                "id": "tradeId",
+                "type": {
+                  "type": "string",
+                  "string": {}
+                }
+              },
+              "security": {
+                "id": "security",
+                "type": {
+                  "type": "string",
+                  "string": {}
+                }
+              },
+              "qty": {
+                "id": "qty",
+                "type": {
+                  "type": "integer",
+                  "integer": {}
+                }
+              },
+              "settled": {
+                "id": "settled",
+                "type": {
+                  "type": "boolean",
+                  "boolean": {}
+                }
+              },
+              "bookedAt": {
+                "id": "bookedAt",
+                "type": {
+                  "type": "timestamp",
+                  "timestamp": {}
+                }
+              }
+            }
+          },
+          "actionTypeLogic": {
+            "logic": {
+              "rules": [
+                {
+                  "type": "addObjectRule",
+                  "addObjectRule": {
+                    "objectTypeId": "Trade",
+                    "propertyValues": {
+                      "tradeId": {
+                        "type": "parameterId",
+                        "parameterId": "tradeId"
+                      },
+                      "security": {
+                        "type": "parameterId",
+                        "parameterId": "security"
+                      },
+                      "qty": {
+                        "type": "parameterId",
+                        "parameterId": "qty"
+                      },
+                      "settled": {
+                        "type": "parameterId",
+                        "parameterId": "settled"
+                      },
+                      "bookedAt": {
+                        "type": "parameterId",
+                        "parameterId": "bookedAt"
+                      }
+                    },
+                    "structFieldValues": {}
+                  }
+                }
+              ]
+            },
+            "validation": {
+              "parameterValidations": {
+                "tradeId": {
+                  "defaultValidation": {
+                    "validation": {
+                      "required": {
+                        "type": "notRequired",
+                        "notRequired": {}
+                      }
+                    }
+                  }
+                },
+                "security": {
+                  "defaultValidation": {
+                    "validation": {
+                      "required": {
+                        "type": "notRequired",
+                        "notRequired": {}
+                      }
+                    }
+                  }
+                },
+                "qty": {
+                  "defaultValidation": {
+                    "validation": {
+                      "required": {
+                        "type": "notRequired",
+                        "notRequired": {}
+                      }
+                    }
+                  }
+                },
+                "settled": {
+                  "defaultValidation": {
+                    "validation": {
+                      "required": {
+                        "type": "notRequired",
+                        "notRequired": {}
+                      }
+                    }
+                  }
+                },
+                "bookedAt": {
+                  "defaultValidation": {
+                    "validation": {
+                      "required": {
+                        "type": "notRequired",
+                        "notRequired": {}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "modify-object-trade": {
+        "actionType": {
+          "metadata": {
+            "apiName": "modify-object-trade",
+            "parameters": {
+              "objectToModifyParameter": {
+                "id": "objectToModifyParameter",
+                "type": {
+                  "type": "objectReference",
+                  "objectReference": {
+                    "objectTypeId": "Trade"
+                  }
+                }
+              },
+              "security": {
+                "id": "security",
+                "type": {
+                  "type": "string",
+                  "string": {}
+                }
+              },
+              "qty": {
+                "id": "qty",
+                "type": {
+                  "type": "integer",
+                  "integer": {}
+                }
+              },
+              "settled": {
+                "id": "settled",
+                "type": {
+                  "type": "boolean",
+                  "boolean": {}
+                }
+              },
+              "bookedAt": {
+                "id": "bookedAt",
+                "type": {
+                  "type": "timestamp",
+                  "timestamp": {}
+                }
+              }
+            }
+          },
+          "actionTypeLogic": {
+            "logic": {
+              "rules": [
+                {
+                  "type": "modifyObjectRule",
+                  "modifyObjectRule": {
+                    "objectToModify": "objectToModifyParameter",
+                    "propertyValues": {
+                      "security": {
+                        "type": "parameterId",
+                        "parameterId": "security"
+                      },
+                      "qty": {
+                        "type": "parameterId",
+                        "parameterId": "qty"
+                      },
+                      "settled": {
+                        "type": "parameterId",
+                        "parameterId": "settled"
+                      },
+                      "bookedAt": {
+                        "type": "parameterId",
+                        "parameterId": "bookedAt"
+                      }
+                    },
+                    "structFieldValues": {}
+                  }
+                }
+              ]
+            },
+            "validation": {
+              "parameterValidations": {
+                "objectToModifyParameter": {
+                  "defaultValidation": {
+                    "validation": {
+                      "required": {
+                        "type": "required",
+                        "required": {}
+                      }
+                    }
+                  }
+                },
+                "security": {
+                  "defaultValidation": {
+                    "validation": {
+                      "required": {
+                        "type": "notRequired",
+                        "notRequired": {}
+                      }
+                    }
+                  }
+                },
+                "qty": {
+                  "defaultValidation": {
+                    "validation": {
+                      "required": {
+                        "type": "notRequired",
+                        "notRequired": {}
+                      }
+                    }
+                  }
+                },
+                "settled": {
+                  "defaultValidation": {
+                    "validation": {
+                      "required": {
+                        "type": "notRequired",
+                        "notRequired": {}
+                      }
+                    }
+                  }
+                },
+                "bookedAt": {
+                  "defaultValidation": {
+                    "validation": {
+                      "required": {
+                        "type": "notRequired",
+                        "notRequired": {}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete-object-trade": {
+        "actionType": {
+          "metadata": {
+            "apiName": "delete-object-trade",
+            "parameters": {
+              "objectToDeleteParameter": {
+                "id": "objectToDeleteParameter",
+                "type": {
+                  "type": "objectReference",
+                  "objectReference": {
+                    "objectTypeId": "Trade"
+                  }
+                }
+              }
+            }
+          },
+          "actionTypeLogic": {
+            "logic": {
+              "rules": [
+                {
+                  "type": "deleteObjectRule",
+                  "deleteObjectRule": {
+                    "objectToDelete": "objectToDeleteParameter"
+                  }
+                }
+              ]
+            },
+            "validation": {
+              "parameterValidations": {
+                "objectToDeleteParameter": {
+                  "defaultValidation": {
+                    "validation": {
+                      "required": {
+                        "type": "required",
+                        "required": {}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
