@@ -61,6 +61,8 @@ export {
   type FunctionCall,
   type FunctionNames,
   functionNames,
+  type OsdkQueryClient,
+  osdkCall,
   records,
   VadalogError,
   type VadalogResult,

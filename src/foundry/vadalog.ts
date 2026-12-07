@@ -3,8 +3,9 @@ import type { JsonObject } from "../core/types.ts";
 
 /**
  * Runs one function of the Prometheux compute module and resolves to what it
- * returned. Inside a Foundry TypeScript function, wrap the function's OSDK
- * client; elsewhere, `executeQueryCall` goes through Foundry's API.
+ * returned. Where an OSDK client exists (a Foundry TypeScript function, an
+ * app, a test), `osdkCall` wraps it; elsewhere, `executeQueryCall` goes
+ * through Foundry's API with a token.
  */
 export type FunctionCall = (
   functionName: string,
@@ -236,6 +237,37 @@ export function executeQueryCall(options: ExecuteQueryOptions): FunctionCall {
       );
     }
     return typeof body === "object" && body !== null && "value" in body ? body.value : body;
+  };
+}
+
+/**
+ * An OSDK client, as `createClient` from `@osdk/client` or a Foundry function's
+ * runtime makes it. Typed loosely so any OSDK version fits; only
+ * `client(query).executeFunction(parameters)` is used.
+ */
+export type OsdkQueryClient = (query: never) => unknown;
+
+interface QueryExecutor {
+  executeFunction(parameters: Record<string, unknown>): Promise<unknown>;
+}
+
+/**
+ * A `FunctionCall` through an OSDK client: the client's authentication,
+ * ontology, branch and scenario apply, and no token is handled here. The
+ * compute module's functions are not in a generated SDK, so each is named
+ * by API name; the client reads its parameters from the ontology.
+ *
+ * An aborted `signal` rejects before the call; once it is under way, the
+ * client cannot cancel it, so stop a run with `FoundryVadalog.stop`.
+ */
+export function osdkCall(client: OsdkQueryClient): FunctionCall {
+  const query = client as unknown as (definition: {
+    type: "query";
+    apiName: string;
+  }) => QueryExecutor;
+  return async (functionName, input, signal) => {
+    signal?.throwIfAborted();
+    return query({ type: "query", apiName: functionName }).executeFunction(input);
   };
 }
 

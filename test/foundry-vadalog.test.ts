@@ -7,6 +7,7 @@ import {
   createFoundryVadalog,
   executeQueryCall,
   type FunctionCall,
+  osdkCall,
   records,
   VadalogError,
 } from "../src/foundry/index.ts";
@@ -191,6 +192,42 @@ describe("validate, analyze, stop", () => {
     expect(await vadalog.stop("r")).toBe(false);
     await expect(vadalog.stop("r")).rejects.toMatchObject({ code: "INTERNAL_ERROR" });
     expect(calls[0]).toEqual({ name: "stopEvaluationPX", input: { id: "r" } });
+  });
+});
+
+describe("osdkCall", () => {
+  /** An OSDK client as far as osdkCall uses it: `client(query).executeFunction(parameters)`. */
+  function osdkClient(reply: unknown) {
+    const executed: { query: unknown; parameters: unknown }[] = [];
+    const client = (query: unknown) => ({
+      executeFunction: async (parameters: unknown) => {
+        executed.push({ query, parameters });
+        return reply;
+      },
+    });
+    return { client, executed };
+  }
+
+  it("runs the compute module's function by API name through the client", async () => {
+    const { client, executed } = osdkClient(JSON.stringify({ data: DATA, message: "ok" }));
+    const result = await createFoundryVadalog(osdkCall(client)).evaluate("p(1).", { runId: "r1" });
+
+    expect(records(result, "toCreate")).toEqual([{ tradeId: "T-1", qty: 500 }]);
+    expect(executed).toEqual([
+      {
+        query: { type: "query", apiName: "runPX" },
+        parameters: expect.objectContaining({ program: "p(1).", id: "r1" }),
+      },
+    ]);
+  });
+
+  it("does not call when the signal is already aborted", async () => {
+    const { client, executed } = osdkClient("{}");
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(osdkCall(client)("runPX", {}, controller.signal)).rejects.toThrow();
+    expect(executed).toEqual([]);
   });
 });
 
