@@ -245,7 +245,7 @@ function bindLines(predicate: string, rid: string, target: string, columns: stri
   ];
 }
 
-/** `create-osdk-test-trades` -> `createOsdkTestTrades`; `Trade` -> `trade`. */
+/** `create-trade-order` -> `createTradeOrder`; `Trade` -> `trade`. */
 function predicateName(apiName: string): string {
   const words = (apiName.split(".").pop() ?? apiName).split(/[^0-9A-Za-z]+/).filter(Boolean);
   const camel = words.map((w, i) => (i === 0 ? w : w[0]?.toUpperCase() + w.slice(1))).join("");
