@@ -113,6 +113,32 @@ export function blankBinds(program: string, predicates: ReadonlySet<string>): st
 }
 
 /**
+ * The program with columns of `predicate`'s `@schema` renamed (`renames` maps
+ * old to new). The rest of the text, and the list's quoting and spacing, stay
+ * as they were.
+ */
+export function renameSchemaColumns(
+  program: string,
+  predicate: string,
+  renames: ReadonlyMap<string, string>,
+): string {
+  const code = stripComments(program);
+  let out = program;
+  for (const m of [...code.matchAll(SCHEMA)].reverse()) {
+    if (m[1] !== predicate) continue;
+    const list = m[2] ?? "";
+    const start = m.index + m[0].lastIndexOf(list);
+    const renamed = list.replace(
+      /(['"]?)([^,'"[\]\s]+)\1/g,
+      (token, quote: string, name: string) =>
+        renames.has(name) ? `${quote}${renames.get(name)}${quote}` : token,
+    );
+    out = out.slice(0, start) + renamed + out.slice(start + list.length);
+  }
+  return out;
+}
+
+/**
  * Checks a program's osdk binds against the ontologies they point at, by name:
  * every column an object-type bind reads must be a property, and an action
  * bind must name each required parameter and nothing the action does not take.
