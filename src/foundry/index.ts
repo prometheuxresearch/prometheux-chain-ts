@@ -11,6 +11,14 @@ export {
   type ScaffoldedBind,
 } from "./osdk.ts";
 export {
+  compareRows,
+  type MockObjects,
+  runVadalogTest,
+  type VadalogTestOptions,
+  type VadalogTestRun,
+  withMockObjects,
+} from "./testing.ts";
+export {
   createFoundryVadalog,
   type ExecuteQueryOptions,
   executeQueryCall,

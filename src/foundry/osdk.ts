@@ -90,6 +90,28 @@ export function readOsdkBinds(program: string): OsdkBind[] {
     });
 }
 
+/** The program's `@output` predicates. `%` comments are ignored. */
+export function outputPredicates(program: string): string[] {
+  return [...new Set([...stripComments(program).matchAll(OUTPUT)].map((m) => m[1] ?? ""))];
+}
+
+/**
+ * The program with the `@bind` of each of `predicates` blanked out, its dot
+ * included. Lengths and line breaks are kept, so the engine's line numbers
+ * still match the caller's program.
+ */
+export function blankBinds(program: string, predicates: ReadonlySet<string>): string {
+  const code = stripComments(program);
+  let out = program;
+  for (const m of code.matchAll(BIND)) {
+    if (!predicates.has(m[1] ?? "")) continue;
+    const dot = /^\s*\./.exec(code.slice(m.index + m[0].length));
+    const end = m.index + m[0].length + (dot?.[0].length ?? 0);
+    out = out.slice(0, m.index) + out.slice(m.index, end).replace(/[^\n]/g, " ") + out.slice(end);
+  }
+  return out;
+}
+
 /**
  * Checks a program's osdk binds against the ontologies they point at, by name:
  * every column an object-type bind reads must be a property, and an action

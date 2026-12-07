@@ -3,7 +3,7 @@ import { defineConfig } from "tsdown";
 
 export default defineConfig([
   {
-    entry: { index: "src/index.ts", foundry: "src/foundry/index.ts" },
+    entry: { index: "src/index.ts", foundry: "src/foundry/index.ts", vitest: "src/vitest.ts" },
     format: ["esm", "cjs"],
     platform: "node",
     target: "node22",

@@ -45,6 +45,14 @@ export interface FoundryEvaluateOptions {
   parallelism?: number;
   /** Resolve with a truncated result instead of throwing. Default false. */
   allowTruncated?: boolean;
+  /**
+   * `false` runs the program without writing its outputs: no file, table or
+   * Foundry action. Each output's rows come back under its `@schema` columns
+   * (an action's parameter names), and `skippedOutputs` lists the binds not
+   * written. Needs a compute module that supports it; the call throws
+   * otherwise, before anything runs. Default true.
+   */
+  applyOutputs?: boolean;
   /** Aborting stops the run on the engine before the call rejects. */
   signal?: AbortSignal;
 }
@@ -58,6 +66,8 @@ export interface VadalogResult {
   /** The compute module capped the output: `rows` holds only part of it. */
   truncated: boolean;
   runId: string;
+  /** With `applyOutputs: false`, the output binds that were not written. */
+  skippedOutputs?: FoundryBind[];
 }
 
 export interface FoundryValidateResult {
@@ -128,6 +138,8 @@ export function createFoundryVadalog(
       id: runId,
     };
     if (opts.parallelism !== undefined) input.parallelism = String(opts.parallelism);
+    const outputsOff = opts.applyOutputs === false;
+    if (outputsOff) input.applyOutputs = "off";
     let raw: unknown;
     try {
       raw = await call(names.run, input, opts.signal);
@@ -137,7 +149,15 @@ export function createFoundryVadalog(
     }
     const reply = record(parseJson(raw), names.run);
     if (typeof reply.error === "string") throw failure(reply);
-    const result = toResult(record(reply.data, names.run), runId);
+    const data = record(reply.data, names.run);
+    if (outputsOff && data.outputsApplied !== false) {
+      throw new VadalogError(
+        "The compute module did not confirm that outputs were off; treat this run's outputs as written.",
+        "OUTPUTS_NOT_CONFIRMED",
+      );
+    }
+    const result = toResult(data, runId);
+    if (outputsOff) result.skippedOutputs = binds(data.skippedOutputBinds);
     if (result.truncated && !opts.allowTruncated) {
       throw new VadalogError(
         "The result was truncated by the compute module's output cap; narrow the program's output or pass allowTruncated.",
