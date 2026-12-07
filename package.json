@@ -33,6 +33,16 @@
         "default": "./dist/index.cjs"
       }
     },
+    "./foundry": {
+      "import": {
+        "types": "./dist/foundry.d.mts",
+        "default": "./dist/foundry.mjs"
+      },
+      "require": {
+        "types": "./dist/foundry.d.cts",
+        "default": "./dist/foundry.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "main": "./dist/index.cjs",
