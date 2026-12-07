@@ -6,13 +6,17 @@
 import { describe, expect, it } from "vitest";
 import "../src/vitest.ts";
 import {
+  actionEdits,
   createFoundryVadalog,
   type FunctionCall,
+  type ObjectTypeRef,
+  osdkReads,
+  readThrough,
   runVadalogTest,
   VadalogError,
   withMockObjects,
 } from "../src/foundry/index.ts";
-import { RID } from "./fixtures/trade-ontology.ts";
+import { RID, tradeOntology, UPSERT } from "./fixtures/trade-ontology.ts";
 
 const PROGRAM = [
   "% settle every trade booked before the cut-off",
@@ -99,7 +103,7 @@ describe("withMockObjects", () => {
       '"trade" reads Trade without an @schema',
     );
     expect(() => withMockObjects(PROGRAM, { Trade: [{ tradeId: "T-1", qty: 5 }] })).toThrow(
-      "Trade mock object 1, property settled: no value",
+      "Trade object 1, property settled: no value",
     );
     expect(() => withMockObjects(PROGRAM, [{ tradeId: "T-1" }])).toThrow("$objectType or $apiName");
   });
@@ -155,6 +159,133 @@ describe("runVadalogTest", () => {
     );
     expect(run.rows("toSettle")).toEqual([]);
     expect(() => run.rows("delete-trade")).toThrow('"delete-trade" is not an output');
+  });
+});
+
+describe("reading through an OSDK client", () => {
+  function fakeClient(objects: Record<string, object[]>) {
+    const reads: unknown[] = [];
+    const client = (objectType: ObjectTypeRef) => ({
+      async *asyncIter(options: { $select: string[] }) {
+        reads.push({ objectType, ...options });
+        yield* objects[objectType.apiName] ?? [];
+      },
+    });
+    return { client, reads };
+  }
+
+  it("lists the reads a test stubs", () => {
+    expect(osdkReads(PROGRAM)).toEqual([
+      { predicate: "trade", objectType: "Trade", $select: ["tradeId", "qty", "settled"] },
+    ]);
+  });
+
+  it("asks the client for each read and runs on what it returns", async () => {
+    const { client, reads } = fakeClient({ Trade: [{ tradeId: "T-1", qty: 500, settled: false }] });
+    const definition = { type: "object" as const, apiName: "Trade", primaryKeyApiName: "tradeId" };
+    expect(await readThrough(client, PROGRAM, { objectTypes: [definition] })).toContain(
+      'trade("T-1", 500, #F).',
+    );
+    expect(reads).toEqual([{ objectType: definition, $select: ["tradeId", "qty", "settled"] }]);
+    const { call, calls } = fake(JSON.stringify(OFF_REPLY));
+    await runVadalogTest(createFoundryVadalog(call), PROGRAM, { client });
+    expect(calls[0]?.input.program).toContain('trade("T-1", 500, #F).');
+    expect(reads.at(-1)).toEqual({
+      objectType: { type: "object", apiName: "Trade" },
+      $select: ["tradeId", "qty", "settled"],
+    });
+    await expect(
+      runVadalogTest(createFoundryVadalog(call), PROGRAM, { client, objects: {} }),
+    ).rejects.toThrow("objects or a client");
+  });
+});
+
+describe("actionEdits", () => {
+  const ACTIONS: Record<string, string> = {
+    toCreate: "create-trade",
+    toEdit: "edit-trade",
+    toDelete: "delete-trade",
+  };
+  const upsertReply = (rows: Record<string, unknown[][]>, columns: Record<string, string[]>) =>
+    JSON.stringify({
+      data: {
+        resultSet: rows,
+        columnNames: columns,
+        outputsApplied: false,
+        skippedOutputBinds: Object.keys(rows).map((predicate) => ({
+          predicate,
+          datasource_type: "osdk",
+          path: RID,
+          table: ACTIONS[predicate],
+        })),
+      },
+    });
+  const run = (reply: string) => runVadalogTest(createFoundryVadalog(fake(reply).call), UPSERT);
+
+  it("turns create, modify and delete rows into the edits a Function would return", async () => {
+    const tested = await run(
+      upsertReply(
+        { toCreate: [["T-2", 5]], toEdit: [["T-1", 7]], toDelete: [["T-3"]] },
+        { toCreate: ["tradeId", "qty"], toEdit: ["Trade", "qty"], toDelete: ["Trade"] },
+      ),
+    );
+    const metadata = tradeOntology();
+    metadata.actionTypes["delete-trade"] = {
+      ...(metadata.actionTypes["delete-trade"] ?? { apiName: "delete-trade", parameters: {} }),
+      operations: [{ type: "deleteObject", objectTypeApiName: "Trade" }],
+    };
+    expect(actionEdits(tested, metadata)).toEqual([
+      {
+        type: "createObject",
+        obj: { type: "object", apiName: "Trade" },
+        properties: { tradeId: "T-2", qty: 5 },
+      },
+      {
+        type: "updateObject",
+        obj: { $apiName: "Trade", $primaryKey: "T-1" },
+        properties: { qty: 7 },
+      },
+      { type: "deleteObject", obj: { $apiName: "Trade", $primaryKey: "T-3" } },
+    ]);
+  });
+
+  it("carries values in their OSDK types, both ways", async () => {
+    const longs = `@bind("trade", "osdk", "${RID}", "Trade").\n@schema("trade", "['tradeId','notional']").`;
+    const objects = { Trade: [{ tradeId: "T-1", notional: "90071992547409930" }] };
+    expect(withMockObjects(longs, objects, tradeOntology())).toContain(
+      'trade("T-1", 90071992547409930).',
+    );
+    expect(withMockObjects(longs, objects)).toContain('trade("T-1", "90071992547409930").');
+    const tested = await run(
+      upsertReply(
+        { toEdit: [["T-1", 113925, "false", "7"]] },
+        { toEdit: ["Trade", "notional", "settled", "qty"] },
+      ),
+    );
+    expect(actionEdits(tested, tradeOntology())).toEqual([
+      {
+        type: "updateObject",
+        obj: { $apiName: "Trade", $primaryKey: "T-1" },
+        properties: { notional: "113925", settled: false, qty: 7 },
+      },
+    ]);
+    const wrong = await run(upsertReply({ toEdit: [["T-1", 1.5]] }, { toEdit: ["Trade", "qty"] }));
+    expect(() => actionEdits(wrong, tradeOntology())).toThrow(
+      "edit-trade, parameter qty: 1.5 does not fit integer",
+    );
+  });
+
+  it("refuses what it cannot derive", async () => {
+    const unknownColumn = await run(
+      upsertReply({ toCreate: [["T-2", 1]] }, { toCreate: ["tradeId", "desk"] }),
+    );
+    expect(() => actionEdits(unknownColumn, tradeOntology())).toThrow(
+      "desk name no property of Trade",
+    );
+    const noOperation = await run(upsertReply({ toDelete: [["T-3"]] }, { toDelete: ["Trade"] }));
+    expect(() => actionEdits(noOperation, tradeOntology())).toThrow(
+      "does not create, modify or delete a single object type",
+    );
   });
 });
 

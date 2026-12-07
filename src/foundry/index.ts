@@ -1,3 +1,4 @@
+export { actionEdits, type ObjectEdit, type ObjectLocator } from "./edits.ts";
 export { metadataFromMaker } from "./maker.ts";
 export type * from "./metadata.ts";
 export {
@@ -27,6 +28,11 @@ export {
 export {
   compareRows,
   type MockObjects,
+  type ObjectTypeRef,
+  type OsdkClientLike,
+  type OsdkRead,
+  osdkReads,
+  readThrough,
   runVadalogTest,
   type VadalogTestOptions,
   type VadalogTestRun,
