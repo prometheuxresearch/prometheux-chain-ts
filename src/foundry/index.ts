@@ -1,3 +1,4 @@
+export { metadataFromMaker } from "./maker.ts";
 export type * from "./metadata.ts";
 export {
   checkOsdkBinds,

@@ -1,10 +1,10 @@
 /**
  * The part of a Foundry ontology's metadata that osdk binds depend on.
  *
- * It is a subset of what the Ontologies API v2 returns for
- * `GET /api/v2/ontologies/{ontology}/fullMetadata`, which is also the
- * `ontology-metadata.json` an OSDK generator or `@osdk/maker` build writes, so
- * either can be passed as is.
+ * It is a subset of what the Ontologies API v2 returns for an object type's
+ * `fullMetadata` and for its action types, so those can be passed as is. The
+ * `ontology.json` a `@osdk/maker` build writes has another shape: convert it
+ * with {@link metadataFromMaker}.
  */
 export interface OntologyMetadata {
   ontology: { rid: string; apiName?: string };
