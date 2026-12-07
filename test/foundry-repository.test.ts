@@ -114,7 +114,7 @@ describe("syncPrograms", () => {
   });
 
   it("matches renames to API names that contain dots", () => {
-    const ns = "com.acme.sharpe.";
+    const ns = "com.acme.trading.";
     const qualify = (name: string) => (name === "create-trade" ? ns + name : name);
     const namespaced = (metadata: OntologyMetadata): OntologyMetadata => ({
       ...metadata,
