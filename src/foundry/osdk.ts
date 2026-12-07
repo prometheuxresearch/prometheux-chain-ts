@@ -256,6 +256,42 @@ function checkAction(
   return [...notOutput, ...unknown, ...missing];
 }
 
+/**
+ * The bind for one object type or action, by API name. An object type is read,
+ * with every property and the primary key first; an action is written, with
+ * `@output`, its object parameters first and the required parameters before
+ * the optional ones. Function-backed actions qualify: only their parameters
+ * matter. Throws when the ontology has neither.
+ */
+export function osdkBindFor(
+  metadata: OntologyMetadata,
+  apiName: string,
+): ScaffoldedBind & { kind: "objectType" | "action" } {
+  if (metadata.objectTypes[apiName]) {
+    return { kind: "objectType", ...osdkBindsFor(metadata, apiName).read };
+  }
+  const action = metadata.actionTypes[apiName];
+  if (!action) throw new Error(`The ontology has no object type or action ${apiName}`);
+  const predicate = predicateName(apiName);
+  const parameters = Object.entries(action.parameters);
+  const objects = parameters.filter(([, p]) => p.dataType.type === "object");
+  const rest = parameters.filter(([, p]) => p.dataType.type !== "object");
+  const columns = [
+    ...objects,
+    ...rest.filter(([, p]) => p.required),
+    ...rest.filter(([, p]) => !p.required),
+  ].map(([name]) => name);
+  return {
+    kind: "action",
+    predicate,
+    columns,
+    text: [
+      `@output("${predicate}").`,
+      ...bindLines(predicate, metadata.ontology.rid, apiName, columns),
+    ].join("\n"),
+  };
+}
+
 /** Whether an action creates, edits or deletes objects of this type. */
 function changes(action: ActionTypeMetadata, objectType: string): boolean {
   const byOperation = (action.operations ?? []).some((o) => o.objectTypeApiName === objectType);

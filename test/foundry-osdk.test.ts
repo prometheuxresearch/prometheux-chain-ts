@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   checkOsdkBinds,
   type OntologyMetadata,
+  osdkBindFor,
   osdkBindsFor,
   readOsdkBinds,
 } from "../src/foundry/index.ts";
@@ -166,6 +167,39 @@ describe("checkOsdkBinds", () => {
       "DUPLICATE_COLUMN del Trade",
       "ACTION_NOT_OUTPUT del ",
     ]);
+  });
+});
+
+describe("osdkBindFor", () => {
+  it("reads an object type like osdkBindsFor", () => {
+    const bind = osdkBindFor(tradeOntology(), "Trade");
+    expect(bind.kind).toBe("objectType");
+    expect(bind.text).toBe(osdkBindsFor(tradeOntology(), "Trade").read.text);
+  });
+
+  it("writes any action by name: object parameters, then required, then optional", () => {
+    const metadata = tradeOntology();
+    const archive = metadata.actionTypes["archive-order"];
+    if (!archive) throw new Error("fixture has no archive-order");
+    archive.parameters.reason = { required: false, dataType: { type: "string" } };
+    archive.parameters.Order = {
+      required: true,
+      dataType: { type: "object", objectTypeApiName: "Order" },
+    };
+    const bind = osdkBindFor(metadata, "archive-order");
+    expect(bind.kind).toBe("action");
+    expect(bind.columns).toEqual(["Order", "orderId", "reason"]);
+    expect(bind.text).toBe(
+      `@output("archiveOrder").\n` +
+        `@bind("archiveOrder", "osdk", "${RID}", "archive-order").\n` +
+        `@schema("archiveOrder", "['Order','orderId','reason']").`,
+    );
+  });
+
+  it("refuses a name the ontology does not have", () => {
+    expect(() => osdkBindFor(tradeOntology(), "Order-typo")).toThrow(
+      "no object type or action Order-typo",
+    );
   });
 });
 

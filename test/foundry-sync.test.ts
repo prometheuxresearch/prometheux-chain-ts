@@ -172,7 +172,7 @@ describe("diffOntology and impactOn", () => {
   });
 });
 
-describe("declared renames", () => {
+describe("renames", () => {
   const renamedSecurity = changed((m) => {
     for (const fields of [
       trade(m).properties,
@@ -189,13 +189,60 @@ describe("declared renames", () => {
     "edit-trade.security": "instrument",
   };
 
-  it("without a declaration, a rename is a removal plus an addition", () => {
-    const { issues } = impactOn(UPSERT, diffOntology(lock, renamedSecurity));
+  it("infers a rename that is the target's only removal and addition of that type", () => {
+    const diff = diffOntology(lock, renamedSecurity);
+    expect(diff.changes).toContainEqual({
+      kind: "renamed",
+      target: "create-trade",
+      name: "security",
+      to: "instrument",
+      inferred: true,
+    });
+    const impact = impactOn(UPSERT, diff);
+    expect(impact.issues).toEqual([]);
+    expect(impact.rewrites.map((r) => [r.predicate, r.from, r.to])).toEqual([
+      ["toCreate", "security", "instrument"],
+      ["toEdit", "security", "instrument"],
+    ]);
+  });
+
+  it("infers nothing when two additions of the removed column's type could be its new name", () => {
+    const ambiguous = changed(
+      (m) => {
+        const fields = action(m, "create-trade").parameters;
+        fields.instrument = fields.security as (typeof fields)[string];
+        delete fields.security;
+      },
+      (m) => {
+        action(m, "create-trade").parameters.desk = {
+          required: true,
+          dataType: { type: "string" },
+        };
+      },
+    );
+    const { issues } = impactOn(UPSERT, diffOntology(lock, ambiguous));
     expect(issues.map((i) => [i.code, i.predicate, i.name])).toEqual([
       ["COLUMN_REMOVED", "toCreate", "security"],
       ["REQUIRED_PARAMETER_ADDED", "toCreate", "instrument"],
-      ["COLUMN_REMOVED", "toEdit", "security"],
-      ["REQUIRED_PARAMETER_ADDED", "toEdit", "instrument"],
+      ["REQUIRED_PARAMETER_ADDED", "toCreate", "desk"],
+    ]);
+    const declared = diffOntology(lock, ambiguous, { "create-trade.security": "instrument" });
+    expect(impactOn(UPSERT, declared).issues.map((i) => [i.code, i.name])).toEqual([
+      ["REQUIRED_PARAMETER_ADDED", "desk"],
+    ]);
+  });
+
+  it("infers nothing across types: a removed string and an added double stay apart", () => {
+    const retyped = changed((m) => {
+      const fields = action(m, "create-trade").parameters;
+      delete fields.security;
+      fields.fee = { required: true, dataType: { type: "double" } };
+    });
+    expect(
+      impactOn(UPSERT, diffOntology(lock, retyped)).issues.map((i) => [i.code, i.name]),
+    ).toEqual([
+      ["COLUMN_REMOVED", "security"],
+      ["REQUIRED_PARAMETER_ADDED", "fee"],
     ]);
   });
 

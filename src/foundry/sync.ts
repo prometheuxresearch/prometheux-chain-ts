@@ -24,8 +24,12 @@ export type OntologyChange =
   | { kind: "targetRemoved"; target: string }
   | { kind: "added"; target: string; name: string; type: string; required?: boolean }
   | { kind: "removed"; target: string; name: string; type: string }
-  /** Declared by the author: an API name change looks like a removal plus an addition. */
-  | { kind: "renamed"; target: string; name: string; to: string }
+  /**
+   * An API name change, which the metadata shows as a removal plus an addition.
+   * Declared by the author, or `inferred` when it is the target's only removal
+   * and only addition of that type and requiredness.
+   */
+  | { kind: "renamed"; target: string; name: string; to: string; inferred?: true }
   /** `widening` when every value of the old type fits the new one (integer to long). */
   | {
       kind: "typeChanged";
@@ -116,10 +120,11 @@ export function lockOntology(
 
 /**
  * Compares the lock with new metadata, for the object types and actions the
- * lock holds. `renames` declares API name changes as `"<target>.<old>"` to
- * `"<new>"`, e.g. `{ "OsdkTestTrades.security": "instrument" }`; a rename that
- * does not match the lock and the metadata throws, so a typo cannot pass as
- * a removal.
+ * lock holds. A removal and an addition on one target that are its only ones
+ * of the same type and requiredness are read as a rename. `renames` declares
+ * the others as `"<target>.<old>"` to `"<new>"`, e.g.
+ * `{ "OsdkTestTrades.security": "instrument" }`; a declaration that does not
+ * match the lock and the metadata throws, so a typo cannot pass as a removal.
  */
 export function diffOntology(
   lock: OntologyLock,
@@ -149,8 +154,10 @@ export function diffOntology(
     }));
     return compare(target, locked.parameters, now, renames);
   });
-  const locked = new Set([...Object.keys(lock.objectTypes), ...Object.keys(lock.actionTypes)]);
-  const unused = Object.keys(renames).filter((key) => !locked.has(key.split(".")[0] ?? ""));
+  const locked = [...Object.keys(lock.objectTypes), ...Object.keys(lock.actionTypes)];
+  const unused = Object.keys(renames).filter(
+    (key) => !locked.some((target) => key.startsWith(`${target}.`)),
+  );
   if (unused.length > 0) {
     throw new Error(
       `Renames for object types or actions the lock does not hold: ${unused.join(", ")}`,
@@ -288,18 +295,20 @@ function compare(
   after: Record<string, Field>,
   renames: Readonly<Record<string, string>>,
 ): OntologyChange[] {
-  const renamed = new Map(
+  const declared = new Map(
     Object.entries(renames)
       .filter(([key]) => key.startsWith(`${target}.`))
       .map(([key, to]) => [key.slice(target.length + 1), to]),
   );
-  for (const [from, to] of renamed) {
+  for (const [from, to] of declared) {
     if (!(from in before) || from in after || !(to in after) || to in before) {
       throw new Error(
         `Rename ${target}.${from} to ${to} does not match: ${from} must be in the lock only and ${to} in the new metadata only`,
       );
     }
   }
+  const inferred = inferRenames(before, after, declared);
+  const renamed = new Map([...declared, ...inferred]);
   const newName = (name: string) => renamed.get(name) ?? name;
   const targets = new Set(renamed.values());
   const changes: OntologyChange[] = [];
@@ -309,7 +318,15 @@ function compare(
       changes.push({ kind: "removed", target, name, type: field.type });
       continue;
     }
-    if (renamed.has(name)) changes.push({ kind: "renamed", target, name, to: newName(name) });
+    if (renamed.has(name)) {
+      changes.push({
+        kind: "renamed",
+        target,
+        name,
+        to: newName(name),
+        ...(inferred.has(name) ? { inferred: true as const } : {}),
+      });
+    }
     if (now.type !== field.type) {
       const widening = widens(field.type, now.type);
       changes.push({
@@ -345,6 +362,31 @@ function compare(
     });
   }
   return changes;
+}
+
+function inferRenames(
+  before: Record<string, Field>,
+  after: Record<string, Field>,
+  declared: ReadonlyMap<string, string>,
+): Map<string, string> {
+  const declaredTargets = new Set(declared.values());
+  const removed = Object.entries(before).filter(
+    ([name]) => !(name in after) && !declared.has(name),
+  );
+  const added = Object.entries(after).filter(
+    ([name]) => !(name in before) && !declaredTargets.has(name),
+  );
+  const signature = (field: Field) => `${field.type}|${field.required ?? ""}`;
+  const named = (fields: [string, Field][], sig: string) =>
+    fields.filter(([, field]) => signature(field) === sig).map(([name]) => name);
+  return new Map(
+    removed.flatMap(([from, field]): [string, string][] => {
+      const sig = signature(field);
+      const [to, ...others] = named(added, sig);
+      const unique = to !== undefined && others.length === 0 && named(removed, sig).length === 1;
+      return unique ? [[from, to]] : [];
+    }),
+  );
 }
 
 const WIDER: Record<string, string[]> = {

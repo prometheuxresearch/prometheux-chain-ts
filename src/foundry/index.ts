@@ -7,10 +7,20 @@ export {
   type OsdkBindIssue,
   type OsdkBindIssueCode,
   type OsdkBindScaffold,
+  osdkBindFor,
   osdkBindsFor,
   readOsdkBinds,
   type ScaffoldedBind,
 } from "./osdk.ts";
+export { metadataFromOsdkOutput } from "./osdk-output.ts";
+export {
+  type ProgramIssue,
+  type ProgramSync,
+  type SyncResult,
+  syncPrograms,
+  type VadalogModule,
+  vadalogModules,
+} from "./repository.ts";
 export {
   applyRewrites,
   diffOntology,
