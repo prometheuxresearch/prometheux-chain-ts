@@ -61,7 +61,9 @@ export type SyncIssueCode =
   | "REQUIRED_PARAMETER_ADDED"
   | "PARAMETER_NOW_REQUIRED"
   /** No `@schema`: the predicate takes every property, so any added or removed one shifts its columns. */
-  | "MISSING_SCHEMA";
+  | "MISSING_SCHEMA"
+  /** The engine does not read the rewritten program as the rewrite intended, so it is not applied. */
+  | "REWRITE_UNVERIFIED";
 
 /** A change the sync cannot apply by itself: a choice for the author or an agent. */
 export interface SyncIssue {
@@ -87,13 +89,14 @@ export function lockOntology(
   metadata: OntologyMetadata,
   programs: readonly string[],
 ): OntologyLock {
+  return lockBinds(metadata, programs.flatMap(readOsdkBinds));
+}
+
+/** {@link lockOntology} for binds already read, e.g. by `osdkBindsFromAnalysis`. */
+export function lockBinds(metadata: OntologyMetadata, binds: readonly OsdkBind[]): OntologyLock {
   const rid = metadata.ontology.rid;
   const targets = new Set(
-    programs.flatMap((program) =>
-      readOsdkBinds(program)
-        .filter((bind) => bind.ontologyRid === rid)
-        .map((bind) => bind.target),
-    ),
+    binds.filter((bind) => bind.ontologyRid === rid).map((bind) => bind.target),
   );
   const lock: OntologyLock = { version: 1, ontologyRid: rid, objectTypes: {}, actionTypes: {} };
   for (const target of [...targets].sort()) {
@@ -174,13 +177,19 @@ export function diffOntology(
  * property, or a change to a column it does not use, has no effect.
  */
 export function impactOn(program: string, diff: OntologyDiff): ProgramImpact {
-  const binds = readOsdkBinds(program).filter((bind) => bind.ontologyRid === diff.ontologyRid);
-  const impacts = binds.map((bind) =>
-    bindImpact(
-      bind,
-      diff.changes.filter((change) => change.target === bind.target),
-    ),
-  );
+  return impactOnBinds(readOsdkBinds(program), diff);
+}
+
+/** {@link impactOn} for binds already read, e.g. by `osdkBindsFromAnalysis`. */
+export function impactOnBinds(binds: readonly OsdkBind[], diff: OntologyDiff): ProgramImpact {
+  const impacts = binds
+    .filter((bind) => bind.ontologyRid === diff.ontologyRid)
+    .map((bind) =>
+      bindImpact(
+        bind,
+        diff.changes.filter((change) => change.target === bind.target),
+      ),
+    );
   return {
     rewrites: impacts.flatMap((impact) => impact.rewrites),
     issues: impacts.flatMap((impact) => impact.issues),

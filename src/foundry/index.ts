@@ -2,6 +2,7 @@ export { actionEdits, type ObjectEdit, type ObjectLocator } from "./edits.ts";
 export { metadataFromMaker } from "./maker.ts";
 export type * from "./metadata.ts";
 export {
+  checkBinds,
   checkOsdkBinds,
   type OsdkBind,
   type OsdkBindIssue,
@@ -9,6 +10,7 @@ export {
   type OsdkBindScaffold,
   osdkBindFor,
   osdkBindsFor,
+  osdkBindsFromAnalysis,
   readOsdkBinds,
   type ScaffoldedBind,
 } from "./osdk.ts";
@@ -25,7 +27,9 @@ export {
   applyRewrites,
   diffOntology,
   impactOn,
+  impactOnBinds,
   type LockedParameter,
+  lockBinds,
   lockOntology,
   type OntologyChange,
   type OntologyDiff,

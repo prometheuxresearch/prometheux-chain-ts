@@ -153,20 +153,45 @@ describe("validate, analyze, stop", () => {
       input_predicates: ["trade"],
       head_predicates: ["toCreate"],
       output_predicates: ["toCreate"],
-      input_binds: [{ predicate: "trade", datasource_type: "osdk", path: "ri.o", table: "Trade" }],
+      input_binds: [
+        {
+          predicate: "trade",
+          datasource_type: "osdk",
+          path: "ri.o",
+          table: "Trade",
+          columns: ["id"],
+        },
+        { predicate: "fill", datasource_type: "osdk", path: "ri.o", table: "Fill", columns: null },
+      ],
       output_binds: [
         { predicate: "toCreate", datasource_type: "osdk", path: "ri.o", table: "create-trade" },
       ],
+      schema_columns: true,
     });
     expect(await createFoundryVadalog(call).analyze("p.")).toEqual({
       inputPredicates: ["trade"],
       headPredicates: ["toCreate"],
       outputPredicates: ["toCreate"],
-      inputBinds: [{ predicate: "trade", datasourceType: "osdk", path: "ri.o", table: "Trade" }],
+      inputBinds: [
+        {
+          predicate: "trade",
+          datasourceType: "osdk",
+          path: "ri.o",
+          table: "Trade",
+          columns: ["id"],
+        },
+        { predicate: "fill", datasourceType: "osdk", path: "ri.o", table: "Fill" },
+      ],
       outputBinds: [
         { predicate: "toCreate", datasourceType: "osdk", path: "ri.o", table: "create-trade" },
       ],
+      schemaColumns: true,
     });
+  });
+
+  it("analyze says when the compute module does not report @schema columns", async () => {
+    const { call } = fake({ ok: true, input_binds: [], output_binds: [] });
+    expect((await createFoundryVadalog(call).analyze("p.")).schemaColumns).toBe(false);
   });
 
   it("analyze throws when the program does not parse", async () => {

@@ -84,6 +84,12 @@ export interface FoundryAnalyzeResult {
   outputPredicates: string[];
   inputBinds: FoundryBind[];
   outputBinds: FoundryBind[];
+  /**
+   * Whether the compute module reports the columns of `@schema`. When false (one
+   * that predates it), no bind has `columns`, whether the program declares a
+   * `@schema` or not.
+   */
+  schemaColumns: boolean;
 }
 
 export interface FoundryBind {
@@ -91,6 +97,8 @@ export interface FoundryBind {
   datasourceType: string;
   path: string;
   table: string;
+  /** The names the predicate's `@schema` gives its terms, in order; absent without one. */
+  columns?: string[];
 }
 
 export interface FoundryVadalog {
@@ -195,6 +203,7 @@ export function createFoundryVadalog(
       outputPredicates: strings(reply.output_predicates),
       inputBinds: binds(reply.input_binds),
       outputBinds: binds(reply.output_binds),
+      schemaColumns: reply.schema_columns === true,
     };
   }
 
@@ -340,5 +349,6 @@ function binds(value: unknown): FoundryBind[] {
       datasourceType: String(b.datasource_type ?? ""),
       path: String(b.path ?? ""),
       table: String(b.table ?? ""),
+      ...(Array.isArray(b.columns) ? { columns: b.columns.map(String) } : {}),
     }));
 }
