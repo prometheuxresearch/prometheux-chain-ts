@@ -4,6 +4,7 @@ import type {
   ObjectTypeMetadata,
   OntologyMetadata,
 } from "./metadata.ts";
+import { type FoundryAnalyzeResult, VadalogError } from "./vadalog.ts";
 
 /**
  * An osdk bind in a Vadalog program: `@bind("<predicate>", "osdk",
@@ -90,6 +91,35 @@ export function readOsdkBinds(program: string): OsdkBind[] {
     });
 }
 
+/**
+ * A program's osdk binds as the engine reads them, from `FoundryVadalog.analyze`
+ * on that program. Only `line` comes from the text, to point the author at the
+ * bind (0 when it cannot be found). Throws `SCHEMA_COLUMNS_UNSUPPORTED` when the
+ * compute module does not report `@schema` columns, which a bind without
+ * `columns` could not then be told apart from.
+ */
+export function osdkBindsFromAnalysis(program: string, analysis: FoundryAnalyzeResult): OsdkBind[] {
+  if (!analysis.schemaColumns) {
+    throw new VadalogError(
+      "The compute module does not report @schema columns: deploy a version of it that does",
+      "SCHEMA_COLUMNS_UNSUPPORTED",
+    );
+  }
+  const code = stripComments(program);
+  const read = (binds: FoundryAnalyzeResult["inputBinds"], output: boolean): OsdkBind[] =>
+    binds
+      .filter((bind) => bind.datasourceType.toLowerCase() === "osdk")
+      .map((bind) => ({
+        predicate: bind.predicate,
+        ontologyRid: bind.path,
+        target: bind.table,
+        ...(bind.columns ? { columns: bind.columns } : {}),
+        output,
+        line: bindLine(code, bind.predicate),
+      }));
+  return [...read(analysis.inputBinds, false), ...read(analysis.outputBinds, true)];
+}
+
 /** The program's `@output` predicates. `%` comments are ignored. */
 export function outputPredicates(program: string): string[] {
   return [...new Set([...stripComments(program).matchAll(OUTPUT)].map((m) => m[1] ?? ""))];
@@ -148,8 +178,16 @@ export function checkOsdkBinds(
   program: string,
   ontologies: OntologyMetadata | OntologyMetadata[],
 ): OsdkBindIssue[] {
+  return checkBinds(readOsdkBinds(program), ontologies);
+}
+
+/** {@link checkOsdkBinds} for binds already read, e.g. by {@link osdkBindsFromAnalysis}. */
+export function checkBinds(
+  binds: readonly OsdkBind[],
+  ontologies: OntologyMetadata | OntologyMetadata[],
+): OsdkBindIssue[] {
   const byRid = new Map([ontologies].flat().map((o) => [o.ontology.rid, o]));
-  return readOsdkBinds(program).flatMap((bind) => checkBind(bind, byRid.get(bind.ontologyRid)));
+  return binds.flatMap((bind) => checkBind(bind, byRid.get(bind.ontologyRid)));
 }
 
 /**
@@ -373,4 +411,9 @@ function stripComments(program: string): string {
 
 function lineOf(text: string, index: number): number {
   return text.slice(0, index).split("\n").length;
+}
+
+function bindLine(code: string, predicate: string): number {
+  const match = [...code.matchAll(BIND)].find((m) => m[1] === predicate);
+  return match ? lineOf(code, match.index) : 0;
 }

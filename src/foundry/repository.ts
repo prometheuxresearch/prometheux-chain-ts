@@ -1,15 +1,22 @@
 import type { OntologyMetadata } from "./metadata.ts";
-import { checkOsdkBinds, type OsdkBindIssue, osdkBindsFor } from "./osdk.ts";
+import {
+  checkBinds,
+  type OsdkBind,
+  type OsdkBindIssue,
+  osdkBindsFor,
+  osdkBindsFromAnalysis,
+} from "./osdk.ts";
 import {
   applyRewrites,
   diffOntology,
-  impactOn,
-  lockOntology,
+  impactOnBinds,
+  lockBinds,
   type OntologyDiff,
   type OntologyLock,
   type SchemaRewrite,
   type SyncIssue,
 } from "./sync.ts";
+import { type FoundryVadalog, VadalogError } from "./vadalog.ts";
 
 /** The binds for one object type, written to a file a build regenerates. */
 export interface VadalogModule {
@@ -68,45 +75,119 @@ export interface SyncResult {
 }
 
 /**
- * Brings a repository's programs in step with a new ontology build. With a lock it diffs the
- * build against it and rewrites the `@schema` columns of declared renames; then it checks every
- * osdk bind by name against the build, so binds a program added since the lock are checked
- * too. When no program has an issue it returns the lock to commit once the tests pass.
+ * Brings a repository's programs in step with a new ontology build. The engine reads each
+ * program, through the compute module's `analyze`: its osdk binds and their `@schema` columns.
+ * With a lock it diffs the build against it and rewrites the `@schema` columns of renames; the
+ * engine reads the rewritten program again, and a rewrite it does not read as intended is not
+ * applied but reported. Then it checks every osdk bind by name against the build, so binds a
+ * program added since the lock are checked too. When no program has an issue it returns the
+ * lock to commit once the tests pass.
+ *
+ * Rejects when the compute module cannot read a program (`INVALID_PROGRAM`, unreachable...)
+ * or does not report `@schema` columns (`SCHEMA_COLUMNS_UNSUPPORTED`): nothing else reads it.
  */
-export function syncPrograms(options: {
+export async function syncPrograms(options: {
   metadata: OntologyMetadata;
   /** Program text by path. */
   programs: Readonly<Record<string, string>>;
+  /** Reads the programs: `createFoundryVadalog` on the compute module the programs run on. */
+  vadalog: Pick<FoundryVadalog, "analyze">;
   lock?: OntologyLock;
   /** `"<target>.<old>"` to `"<new>"`, as for {@link diffOntology}. */
   renames?: Readonly<Record<string, string>>;
-}): SyncResult {
-  const { metadata, lock, renames } = options;
+  signal?: AbortSignal;
+}): Promise<SyncResult> {
+  const { metadata, lock, renames, vadalog, signal } = options;
   const diff = lock ? diffOntology(lock, metadata, renames) : undefined;
+  const synced: [string, ProgramSync & { binds: OsdkBind[] }][] = [];
+  for (const [path, program] of Object.entries(options.programs)) {
+    const read = async (text: string) => {
+      try {
+        return osdkBindsFromAnalysis(text, await vadalog.analyze(text, signal));
+      } catch (error) {
+        if (error instanceof VadalogError) {
+          throw new VadalogError(`${path}: ${error.message}`, error.code);
+        }
+        throw error;
+      }
+    };
+    synced.push([path, await syncProgram(program, metadata, diff, read)]);
+  }
   const programs = Object.fromEntries(
-    Object.entries(options.programs).map(([path, program]) => [
-      path,
-      syncProgram(program, metadata, diff),
-    ]),
+    synced.map(([path, { text, rewrites, issues }]) => [path, { text, rewrites, issues }]),
   );
-  const clean = Object.values(programs).every((program) => program.issues.length === 0);
-  const texts = Object.values(programs).map((program) => program.text);
+  const clean = synced.every(([, program]) => program.issues.length === 0);
+  const binds = synced.flatMap(([, program]) => program.binds);
   return {
     ...(diff ? { diff } : {}),
     programs,
-    ...(clean ? { lock: lockOntology(metadata, texts) } : {}),
+    ...(clean ? { lock: lockBinds(metadata, binds) } : {}),
   };
 }
 
-function syncProgram(
+async function syncProgram(
   program: string,
   metadata: OntologyMetadata,
   diff: OntologyDiff | undefined,
-): ProgramSync {
-  const impact = diff ? impactOn(program, diff) : { rewrites: [], issues: [] };
-  const text = applyRewrites(program, impact.rewrites);
+  read: (text: string) => Promise<OsdkBind[]>,
+): Promise<ProgramSync & { binds: OsdkBind[] }> {
+  const binds = await read(program);
+  const impact = diff ? impactOnBinds(binds, diff) : { rewrites: [], issues: [] };
+  let text = program;
+  let rewrites = impact.rewrites;
+  let final = binds;
+  const issues: ProgramIssue[] = [...impact.issues];
+  if (rewrites.length > 0) {
+    const rewritten = applyRewrites(program, rewrites);
+    const after = await read(rewritten);
+    const unread = unverified(expectedAfter(binds, rewrites), after);
+    if (unread.length === 0) {
+      text = rewritten;
+      final = after;
+    } else {
+      issues.push(...unread);
+      rewrites = [];
+    }
+  }
   const key = (issue: ProgramIssue) => `${issue.predicate}\u0000${issue.name ?? ""}`;
-  const reported = new Set(impact.issues.map(key));
-  const checks = checkOsdkBinds(text, metadata).filter((issue) => !reported.has(key(issue)));
-  return { text, rewrites: impact.rewrites, issues: [...impact.issues, ...checks] };
+  const reported = new Set(issues.map(key));
+  const checks = checkBinds(final, metadata).filter((issue) => !reported.has(key(issue)));
+  return { text, rewrites, issues: [...issues, ...checks], binds: final };
+}
+
+/** The binds as the rewrites intend the engine to read them: only renamed columns differ. */
+function expectedAfter(binds: readonly OsdkBind[], rewrites: readonly SchemaRewrite[]): OsdkBind[] {
+  return binds.map((bind) => {
+    const renames = new Map(
+      rewrites.filter((r) => r.predicate === bind.predicate).map((r) => [r.from, r.to]),
+    );
+    if (!bind.columns || renames.size === 0) return bind;
+    return { ...bind, columns: bind.columns.map((column) => renames.get(column) ?? column) };
+  });
+}
+
+/** An issue for each expected bind the engine does not read from the rewritten program. */
+function unverified(expected: readonly OsdkBind[], actual: readonly OsdkBind[]): SyncIssue[] {
+  const signature = (bind: OsdkBind) =>
+    JSON.stringify([bind.predicate, bind.ontologyRid, bind.target, bind.output, bind.columns]);
+  const left = actual.map(signature);
+  return expected.flatMap((bind) => {
+    const at = left.indexOf(signature(bind));
+    if (at >= 0) {
+      left.splice(at, 1);
+      return [];
+    }
+    const found = actual.find((b) => b.predicate === bind.predicate)?.columns;
+    return [
+      {
+        code: "REWRITE_UNVERIFIED" as const,
+        predicate: bind.predicate,
+        target: bind.target,
+        line: bind.line,
+        message:
+          `${bind.predicate} (line ${bind.line}): after the rewrite the engine reads its columns as ` +
+          `${JSON.stringify(found ?? null)}, not ${JSON.stringify(bind.columns ?? null)}; the rewrite is not applied`,
+      },
+    ];
+  });
 }
