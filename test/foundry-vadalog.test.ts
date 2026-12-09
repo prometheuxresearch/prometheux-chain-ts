@@ -70,6 +70,28 @@ describe("evaluate", () => {
     expect(records(result, "missing")).toEqual([]);
   });
 
+  it("reads a BOOLEAN column's #T and #F as true and false", async () => {
+    const data = {
+      resultSet: {
+        flag: [
+          ["T-1", "#T"],
+          ["T-2", "#F"],
+          ["T-3", null],
+        ],
+      },
+      columnNames: { flag: ["tradeId", "overLimit"] },
+      types: { flag: ["STRING", "BOOLEAN"] },
+    };
+    const { call } = fake(JSON.stringify({ data }));
+    const result = await createFoundryVadalog(call).evaluate("p(1).");
+    expect(result.rows.flag).toEqual(data.resultSet.flag);
+    expect(records(result, "flag")).toEqual([
+      { tradeId: "T-1", overLimit: true },
+      { tradeId: "T-2", overLimit: false },
+      { tradeId: "T-3", overLimit: null },
+    ]);
+  });
+
   it("tags each run with a fresh id and runs in full mode by default", async () => {
     const { call, calls } = fake({ data: {} }, { data: {} });
     const vadalog = createFoundryVadalog(call);

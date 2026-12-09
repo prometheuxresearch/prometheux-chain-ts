@@ -1,6 +1,6 @@
 {
   "name": "@pmtx/chain",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "TypeScript SDK for Prometheux — build, evolve and deploy your projects.",
   "keywords": [
     "prometheux",
