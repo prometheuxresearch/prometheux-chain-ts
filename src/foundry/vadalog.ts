@@ -280,12 +280,27 @@ export function osdkCall(client: OsdkQueryClient): FunctionCall {
   };
 }
 
-/** Rows of one predicate as objects keyed by column name. */
+/**
+ * Rows of one predicate as objects keyed by column name. A `BOOLEAN` column's
+ * values are `true` and `false`; `rows` keeps the engine's `#T` and `#F`.
+ */
 export function records(result: VadalogResult, predicate: string): Record<string, unknown>[] {
   const columns = result.columns[predicate] ?? [];
+  const types = result.types[predicate] ?? [];
   return (result.rows[predicate] ?? []).map((row) =>
-    Object.fromEntries(row.map((value, i) => [columns[i] ?? `_${i}`, value])),
+    Object.fromEntries(
+      row.map((value, i) => [
+        columns[i] ?? `_${i}`,
+        types[i] === "BOOLEAN" ? booleanValue(value) : value,
+      ]),
+    ),
   );
+}
+
+function booleanValue(value: unknown): unknown {
+  if (value === "#T") return true;
+  if (value === "#F") return false;
+  return value;
 }
 
 function toResult(data: Record<string, unknown>, runId: string): VadalogResult {
