@@ -93,8 +93,8 @@ export async function syncPrograms(options: {
   /** Reads the programs: `createFoundryVadalog` on the compute module the programs run on. */
   vadalog: Pick<FoundryVadalog, "analyze">;
   lock?: OntologyLock;
-  /** `"<target>.<old>"` to `"<new>"`, as for {@link diffOntology}. */
-  renames?: Readonly<Record<string, string>>;
+  /** `"<target>.<old>"` to `"<new>"`, or to `null` for a removal, as for {@link diffOntology}. */
+  renames?: Readonly<Record<string, string | null>>;
   signal?: AbortSignal;
 }): Promise<SyncResult> {
   const { metadata, lock, renames, vadalog, signal } = options;

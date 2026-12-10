@@ -246,6 +246,23 @@ describe("renames", () => {
     ]);
   });
 
+  it("with a declared removal, keeps an unrelated addition of the same type apart", () => {
+    const replaced = changed((m) => {
+      const fields = action(m, "create-trade").parameters;
+      fields.desk = fields.security as (typeof fields)[string];
+      delete fields.security;
+    });
+    expect(impactOn(UPSERT, diffOntology(lock, replaced)).rewrites).toHaveLength(1);
+    const declared = diffOntology(lock, replaced, { "create-trade.security": null });
+    expect(declared.changes).not.toContainEqual(expect.objectContaining({ kind: "renamed" }));
+    const impact = impactOn(UPSERT, declared);
+    expect(impact.rewrites).toEqual([]);
+    expect(impact.issues.map((i) => [i.code, i.predicate, i.name])).toEqual([
+      ["COLUMN_REMOVED", "toCreate", "security"],
+      ["REQUIRED_PARAMETER_ADDED", "toCreate", "desk"],
+    ]);
+  });
+
   it("with one, rewrites the @schema of every program that uses the column", () => {
     const diff = diffOntology(lock, renamedSecurity, renames);
     expect(diff.changes).toContainEqual({
@@ -288,6 +305,9 @@ describe("renames", () => {
     );
     expect(() => diffOntology(lock, tradeOntology(), { "Trade.security": "instrument" })).toThrow(
       "does not match",
+    );
+    expect(() => diffOntology(lock, tradeOntology(), { "Trade.security": null })).toThrow(
+      "Removal of Trade.security does not match",
     );
     expect(() => diffOntology(lock, renamedSecurity, { "Order.id": "key" })).toThrow(
       "the lock does not hold: Order.id",

@@ -126,13 +126,15 @@ export function lockBinds(metadata: OntologyMetadata, binds: readonly OsdkBind[]
  * lock holds. A removal and an addition on one target that are its only ones
  * of the same type and requiredness are read as a rename. `renames` declares
  * the others as `"<target>.<old>"` to `"<new>"`, e.g.
- * `{ "OsdkTestTrades.security": "instrument" }`; a declaration that does not
- * match the lock and the metadata throws, so a typo cannot pass as a removal.
+ * `{ "OsdkTestTrades.security": "instrument" }`, and declares a removal as
+ * `"<target>.<old>"` to `null`, so it is never read as a rename of an addition
+ * of the same type. A declaration that does not match the lock and the
+ * metadata throws, so a typo cannot pass as a removal.
  */
 export function diffOntology(
   lock: OntologyLock,
   metadata: OntologyMetadata,
-  renames: Readonly<Record<string, string>> = {},
+  renames: Readonly<Record<string, string | null>> = {},
 ): OntologyDiff {
   if (metadata.ontology.rid !== lock.ontologyRid) {
     throw new Error(`The lock is for ontology ${lock.ontologyRid}, not ${metadata.ontology.rid}`);
@@ -302,7 +304,7 @@ function compare(
   target: string,
   before: Record<string, Field>,
   after: Record<string, Field>,
-  renames: Readonly<Record<string, string>>,
+  renames: Readonly<Record<string, string | null>>,
 ): OntologyChange[] {
   const declared = new Map(
     Object.entries(renames)
@@ -310,14 +312,22 @@ function compare(
       .map(([key, to]) => [key.slice(target.length + 1), to]),
   );
   for (const [from, to] of declared) {
-    if (!(from in before) || from in after || !(to in after) || to in before) {
+    if (to === null && (!(from in before) || from in after)) {
+      throw new Error(
+        `Removal of ${target}.${from} does not match: ${from} must be in the lock only`,
+      );
+    }
+    if (to !== null && (!(from in before) || from in after || !(to in after) || to in before)) {
       throw new Error(
         `Rename ${target}.${from} to ${to} does not match: ${from} must be in the lock only and ${to} in the new metadata only`,
       );
     }
   }
+  const declaredRenames = [...declared].filter(
+    (entry): entry is [string, string] => entry[1] !== null,
+  );
   const inferred = inferRenames(before, after, declared);
-  const renamed = new Map([...declared, ...inferred]);
+  const renamed = new Map([...declaredRenames, ...inferred]);
   const newName = (name: string) => renamed.get(name) ?? name;
   const targets = new Set(renamed.values());
   const changes: OntologyChange[] = [];
@@ -376,7 +386,7 @@ function compare(
 function inferRenames(
   before: Record<string, Field>,
   after: Record<string, Field>,
-  declared: ReadonlyMap<string, string>,
+  declared: ReadonlyMap<string, string | null>,
 ): Map<string, string> {
   const declaredTargets = new Set(declared.values());
   const removed = Object.entries(before).filter(
